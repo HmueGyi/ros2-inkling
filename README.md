@@ -88,6 +88,8 @@ Whether the fine-tune beats the base model in the agent loop is still being meas
 
 ## Data and licences
 
+The code in this repository is licensed under the [Apache License 2.0](LICENSE).
+
 The reference index and training data are built from ros2/examples, ros2/demos and ros2_documentation, Nav2,
 MoveIt 2 and ros2_control. Those projects are under Apache 2.0, BSD, LGPL (Nav2) and CC-BY 4.0 (documentation), and
 the generated files keep their terms. Inkling 2 Mini is Apache 2.0.
