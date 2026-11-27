@@ -1,0 +1,15 @@
+{
+ "gpus": 2,
+ "train_examples": 3694,
+ "tokens_per_epoch": 5209812,
+ "epochs": 1.0,
+ "eval_loss_base": null,
+ "train_seconds": 2189.4896500110626,
+ "steps": 231,
+ "steps_planned": 231,
+ "tokens_per_second": 1370.2334691000185,
+ "stopped_early": "",
+ "eval_loss_tuned": 0.602511586938974,
+ "total_hours": 0.6798810063468086,
+ "cost_usd": 3.1886419197665328
+}

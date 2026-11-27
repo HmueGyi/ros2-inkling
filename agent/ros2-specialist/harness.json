@@ -1,0 +1,27 @@
+{
+  "spec": 1,
+  "id": "ros2gen/ros2-specialist",
+  "name": "ROS 2 Specialist",
+  "category": "Simulation",
+  "author": "ros2gen",
+  "description": "Write ROS 2 packages and nodes for Humble, Jazzy, Kilted or Lyrical. The agent looks up official examples for your distro, then builds and starts every package in that distro's Docker image until it passes.",
+  "engine": "opencode",
+  "workspace": {
+    "template": "template",
+    "marker": "ros2.json",
+    "init": "toolchain/init-workspace.sh"
+  },
+  "agent": {
+    "instructions": "AGENTS.md",
+    "skills": ["skills"],
+    "env": {
+      "ROS2_TOOLS": "${dsh}/bin",
+      "ROS2GEN_CORPUS": "${dsh}/toolchain/corpus.jsonl"
+    }
+  },
+  "toolchain": {
+    "setup": "toolchain/setup.sh",
+    "doctor": "toolchain/doctor.sh"
+  },
+  "verdict": ".harness/verdict.json"
+}

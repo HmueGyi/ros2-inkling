@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# ROS 2 coding agent without Harness or any sign-in: makes a workspace and opens OpenCode in it.
+#
+#   ros2agent new <name> [distro]          create ~/ros2_agent_ws/<name> (distro: humble|jazzy|kilted|lyrical)
+#   ros2agent <name> ["request"]           open the agent in that workspace; with a request, run it once and exit
+#   ros2agent list                         list workspaces and their last check result
+#
+# The model server must be up (~/ros2_rag/ros2gen.sh server).
+set -euo pipefail
+DSH="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+ROOT="${ROS2_AGENT_ROOT:-$HOME/ros2_agent_ws}"
+OPENCODE="${OPENCODE:-$(command -v opencode || echo "$HOME/.opencode/bin/opencode")}"
+API="${ROS2GEN_API:-http://localhost:8000/v1}"
+
+need_server() {
+  curl -s -m 5 "$API/models" 2>/dev/null | grep -q '"id"' && return
+  echo "The model server is not answering at $API. Start it with: ~/ros2_rag/ros2gen.sh server" >&2; exit 1
+}
+
+case "${1:-}" in
+  ""|-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  list)
+    mkdir -p "$ROOT"
+    for d in "$ROOT"/*/; do
+      [ -f "$d/ros2.json" ] || continue
+      python3 - "$d" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+distro = json.load(open(os.path.join(d, "ros2.json"))).get("distro", "?")
+try:
+    v = json.load(open(os.path.join(d, ".harness", "verdict.json")))
+    state = "new" if v.get("summary") == "No packages yet" else ("PASS  " if v.get("ready") else "FAIL  ") + v.get("summary", "")
+except Exception:
+    state = "-"
+pkgs = sorted(x for x in os.listdir(os.path.join(d, "src")) if not x.startswith(".")) if os.path.isdir(os.path.join(d, "src")) else []
+print(f"{os.path.basename(d.rstrip('/')):24s} {distro:8s} {state}   packages: {', '.join(pkgs) or '-'}")
+PY
+    done ;;
+  new)
+    name="${2:?usage: ros2agent new <name> [distro]}"; distro="${3:-jazzy}"
+    case "$distro" in humble|jazzy|kilted|lyrical) ;; *) echo "distro must be humble, jazzy, kilted or lyrical" >&2; exit 1 ;; esac
+    ws="$ROOT/$name"
+    [ -e "$ws" ] && { echo "$ws already exists" >&2; exit 1; }
+    mkdir -p "$ws" && cd "$ws"
+    cp -r "$DSH/template/." .
+    HARNESS_DSH_DIR="$DSH" sh "$DSH/toolchain/init-workspace.sh"
+    printf '{\n  "distro": "%s"\n}\n' "$distro" > ros2.json
+    echo "created $ws (ROS 2 $distro). Open it with: ros2agent $name" ;;
+  *)
+    ws="$ROOT/$1"
+    [ -f "$ws/ros2.json" ] || { echo "no workspace '$1'. Create it with: ros2agent new $1 [distro]" >&2; exit 1; }
+    [ -x "$OPENCODE" ] || { echo "OpenCode not found. Install it: curl -fsSL https://opencode.ai/install | bash" >&2; exit 1; }
+    need_server
+    cd "$ws"
+    if [ -n "${2:-}" ]; then exec "$OPENCODE" run "$2"; else exec "$OPENCODE"; fi ;;
+esac

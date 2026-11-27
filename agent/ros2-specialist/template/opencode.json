@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "vllm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "vLLM (local)",
+      "options": {
+        "baseURL": "http://localhost:8000/v1",
+        "apiKey": "local"
+      },
+      "models": {
+        "inkling-ros2": {
+          "name": "Inkling 2 Mini \u00b7 ROS 2 fine-tune",
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        },
+        "thinkingmachines/Inkling-2-Mini": {
+          "name": "Inkling 2 Mini (base)",
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "model": "vllm/inkling-ros2"
+}
