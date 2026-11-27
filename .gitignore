@@ -14,3 +14,8 @@ __pycache__/
 *.pyc
 .env
 *.log
+
+# bench2 run outputs (agent workspaces and logs)
+eval/bench2/results/
+eval/bench2/refs/
+eval/bench2/refws/

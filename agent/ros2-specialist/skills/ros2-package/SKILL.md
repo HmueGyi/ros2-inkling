@@ -43,6 +43,11 @@ End `CMakeLists.txt` with `ament_package()`.
 
 ## Mistakes that break builds
 
+- **`package.xml` without `<export><build_type>ament_cmake</build_type></export>`** (or `ament_python`): colcon then builds
+  it as a ROS 1 catkin package and `ros2 run` cannot find it. `<build_type>` belongs inside `<export>`, nowhere else.
+- **Launch files** must load: `./tools/ros2check` starts each one. Use `launch.substitutions` (`LaunchConfiguration`,
+  `PathJoinSubstitution`) and `launch_ros.substitutions.FindPackageShare`; never pass substitutions to `os.path.join`.
+
 - **A dependency used in code but missing** from `package.xml`, or from `find_package` and the target's link step.
   Every `#include <x/...>` or `import x` needs both.
 - **Components**: `find_package(rclcpp_components REQUIRED)`, build the node as a `SHARED` library, link

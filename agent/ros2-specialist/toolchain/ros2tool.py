@@ -143,6 +143,19 @@ def cmd_check(a):
     targets = a.packages or sorted(pkgs)
     report, problems = [], []
     for p in targets:
+        # colcon builds a package even when ROS rejects its package.xml (it falls back to plain Python/CMake),
+        # but then `ros2 run`/`ros2 launch` cannot find it. Treat that as a failure and show the parser's reason.
+        rc, _ = in_box(box, d, f"cd /ws && source install/setup.bash && ros2 pkg prefix {shlex.quote(p)} >/dev/null 2>&1")
+        if rc != 0:
+            _, why = in_box(box, d, "python3 -c " + shlex.quote(
+                "from catkin_pkg.package import parse_package\n"
+                f"try:\n p = parse_package('/ws/{pkgs[p]}/package.xml'); bt = [e.content for e in p.exports if e.tagname == 'build_type']\n"
+                " print('package.xml has no <export><build_type>ament_cmake or ament_python</build_type></export>: colcon built it as a ROS 1 catkin package' if not bt"
+                " else 'package.xml build_type is ' + bt[0] + '; the package is not registered for ROS 2 (ament_package() missing from CMakeLists.txt?)')\n"
+                "except Exception as e: print(e)"))
+            problems.append((p, "package", 1, f"ROS cannot find package {p} after the build. package.xml problem:\n{why.strip()}"))
+            report.append(f"  {p}: NOT FOUND by ROS (invalid package.xml)")
+            continue
         rc, exes = in_box(box, d, f"cd /ws && source install/setup.bash && ros2 pkg executables {shlex.quote(p)}")
         exes = [l.split()[1] for l in exes.strip().split("\n") if len(l.split()) == 2 and l.split()[0] == p]
         for e in exes[:6]:
@@ -157,9 +170,23 @@ def cmd_check(a):
                                             "running" if rc == 137 else "exited cleanly" if rc == 0 else f"exited with code {rc} (no crash; may need arguments)"))
         if not exes:
             report.append(f"  {p}: built (no executables)")
+        # launch files: start each for a few seconds; an error while loading the file is a failure
+        rc, lf = in_box(box, d, f"cd /ws && source install/setup.bash && d=$(ros2 pkg prefix {shlex.quote(p)} 2>/dev/null)/share/{shlex.quote(p)}/launch && "
+                                f"[ -d \"$d\" ] && find \"$d\" -maxdepth 1 \\( -name '*.launch.py' -o -name '*.launch.xml' -o -name '*.launch.yaml' -o -name '*_launch.py' \\) -printf '%f\\n'")
+        for f in [x for x in lf.split() if x][:4]:
+            rc, o = in_box(box, d, f"cd /ws && source install/setup.bash && timeout -s INT 8 ros2 launch {shlex.quote(p)} {shlex.quote(f)} 2>&1 | head -n 300", 120)
+            o = re.split(r"user interrupted with ctrl-c|signal_handler\(signum=2\)|SIGINT", o)[0]   # shutdown noise after our Ctrl+C is not a failure
+            bad = re.search(r"Caught exception in launch|Traceback \(most recent call last\)|InvalidLaunchFileError|"
+                            r"InvalidFrontendLaunchFileError|SubstitutionFailure|PackageNotFoundError|executable .* not found", o)
+            if bad:
+                problems.append((p, f"launch {f}", 1, o[-3500:]))
+            report.append(f"  {p} launch {f}: " + ("FAILED to load" if bad else "loaded"))
     if problems:
         p, e, rc, o = problems[0]
-        print(f"FAIL at start check (ROS 2 {d}): `ros2 run {p} {e}` exited with code {rc} right after start\n\n{o}\n\nAll executables:\n" + "\n".join(report))
+        what = (f"`ros2 {e.replace('launch ', 'launch ' + p + ' ', 1)}` failed to load" if e.startswith("launch ")
+                else f"package {p} is not usable by ROS" if e == "package"
+                else f"`ros2 run {p} {e}` exited with code {rc} right after start")
+        print(f"FAIL at start check (ROS 2 {d}): {what}\n\n{o}\n\nAll executables and launch files:\n" + "\n".join(report))
         write_verdict(False, f"{p} {e} crashes at start", [{"severity": "error", "kind": "run", "message": f"ros2 run {p} {e} exited with code {rc}"}], "done", "active")
         return 1
     print(f"PASS (ROS 2 {d}): {len(targets)} package(s) built and started\n" + "\n".join(report) +

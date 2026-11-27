@@ -11,7 +11,7 @@ tools in `./tools/`:
 |---|---|
 | `./tools/ros2ref search "<keywords>"` | Find official examples and tutorials for the workspace's distro. |
 | `./tools/ros2ref show <id>` | Print one reference in full (a whole package, a file or a tutorial). |
-| `./tools/ros2check` | Build every package in `src/` inside the distro's Docker image and start each executable for a few seconds. Prints PASS or the errors. |
+| `./tools/ros2check` | Build every package in `src/` inside the distro's Docker image, start each executable for a few seconds and load each launch file. Prints PASS or the errors. |
 | `./tools/ros2exec "<command>"` | Run any command inside that container with the workspace sourced, for example `ros2 topic list` or `ros2 run pkg node`. Stops after 20 seconds. |
 
 ## How to work
