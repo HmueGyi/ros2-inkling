@@ -2,6 +2,16 @@
 source install/setup.bash 2>/dev/null || { echo "CHECK FAIL: workspace not built"; exit 1; }   # before set -u: ROS setup scripts use unset variables
 set -u
 B=/ws/.bench; PIDS=(); N=0
+# Leftovers from the agent's own testing (nodes, `ros2 topic pub`, launch) share this container and ROS domain and
+# would feed the check stale data: stop everything except the container's keep-alive and this check.
+for pid in $(ps -eo pid=); do
+  [ "$pid" = 1 ] || [ "$pid" = $$ ] || [ "$pid" = "$PPID" ] && continue
+  c="$(tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null)"
+  case "$c" in *"/ws/.bench/"*) continue;; esac                               # this check and its helpers
+  case "$c" in *"/ws/install/"*|*"/opt/ros/"*|*"ros2 "*|*"python3"*|*"_ros2_daemon"*) kill -9 "$pid" 2>/dev/null;; esac
+done
+sleep 1
+(ros2 daemon stop; ros2 daemon start) >/dev/null 2>&1   # a stale CLI daemon makes ros2 lifecycle/param/service calls fail
 start() { N=$((N+1)); setsid bash -c "$1" > "$B/node$N.log" 2>&1 & PIDS+=($!); }      # background a node/launch
 feed()  { start "python3 $B/bench_pub.py $*"; }                                          # background input publisher
 get()   { python3 $B/bench_get.py "$@"; }                                                # JSON of received messages

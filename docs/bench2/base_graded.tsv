@@ -1,0 +1,21 @@
+id	build	start	behaviour	detail
+t01	ok	ok	PASS	
+t02	ok	ok	PASS	
+t03	ok	ok	PASS	
+t04	ok	ok	PASS	
+t05	ok	ok	PASS	
+t06	ok	ok	PASS	
+t07	ok	ok	PASS	
+t08	ok	ok	PASS	
+t09	ok	ok	PASS	
+t10	ok	ok	PASS	
+t11	ok	ok	PASS	
+t12	FAIL	-	-	FAIL at build (ROS 2 lyrical): scan_tools
+t13	ok	ok	PASS	
+t14	ok	ok	FAIL	CHECK FAIL: base_link->laser should be [0.1, 0.0, 0.2]: none
+t15	ok	ok	PASS	
+t16	ok	ok	PASS	
+t17	ok	ok	PASS	
+t18	ok	ok	PASS	
+t19	ok	ok	PASS	
+t20	ok	ok	PASS	

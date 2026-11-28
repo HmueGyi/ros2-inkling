@@ -1,0 +1,21 @@
+id	build	start	behaviour	detail
+t01	ok	ok	PASS	
+t02	ok	ok	FAIL	CHECK FAIL: /out should be HELLO ROS
+t03	ok	ok	PASS	
+t04	ok	ok	PASS	
+t05	ok	ok	PASS	
+t06	ok	ok	PASS	
+t07	ok	ok	PASS	
+t08	ok	ok	PASS	
+t09	FAIL	-	-	FAIL: no package found. Put packages in src/<package_name>/ with a package.xml.
+t10	ok	ok	PASS	
+t11	ok	ok	PASS	
+t12	ok	ok	FAIL	CHECK FAIL: min valid range should be 1.5 (0.2 and 20.0 are out of range)
+t13	ok	ok	FAIL	CHECK FAIL: world->robot should stay at radius 2.0 and move: a= b=
+t14	ok	ok	PASS	
+t15	ok	ok	PASS	
+t16	ok	ok	PASS	
+t17	ok	ok	PASS	
+t18	ok	ok	PASS	
+t19	ok	ok	FAIL	CHECK FAIL: counter should be well above 15 after 4 s at 10 Hz
+t20	ok	ok	PASS	

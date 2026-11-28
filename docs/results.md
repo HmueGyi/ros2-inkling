@@ -81,5 +81,53 @@ and it gets stuck on harder fixes, likely because it lost its reasoning step. Bo
 package-level mistakes (package.xml, launch files) that the stricter check now reports to the agent, so both should
 improve on reruns. The comparison that decides it is the 20-task behaviour benchmark in `eval/bench2/`.
 
+## Behaviour benchmark (bench2): final
+
+20 tasks, 5 per distro, each graded three ways: **builds**, **starts** (every executable runs, every launch file loads,
+every package is visible to ROS) and **behaves** as asked (a hidden check run after the agent finishes: values on topics,
+service and action results, runtime parameter changes, lifecycle activation, TF, QoS). Every check passes on a
+known-good reference solution and fails on deliberately broken ones. One agent run per task, 30 min limit.
+Grades are in `bench2/`.
+
+| | Base | Fine-tuned |
+|---|---|---|
+| Builds | 19 / 20 | 19 / 20 |
+| Starts | 19 / 20 | 19 / 20 |
+| **Behaves correctly** | **18 / 20** | **15 / 20** |
+| Median agent time per task | 156 s | 144 s |
+
+| Task | Distro | Base | Fine-tuned |
+|---|---|---|---|
+| t01 Int32 counter at 5 Hz | Jazzy | PASS | PASS |
+| t02 upper-case echo (C++) | Humble | PASS | FAIL: `std::transform` into an empty string |
+| t03 AddTwoInts service | Kilted | PASS | PASS |
+| t04 multiply service (C++) | Lyrical | PASS | PASS |
+| t05 rate parameter changed at runtime (C++) | Jazzy | PASS | PASS |
+| t06 moving average filter | Humble | PASS | PASS |
+| t07 custom message in the same package (C++) | Kilted | PASS | PASS |
+| t08 two packages: custom service + Python server | Lyrical | PASS | PASS |
+| t09 custom action with feedback (C++) | Jazzy | PASS | FAIL: tried to write outside the workspace, gave up |
+| t10 lifecycle node (C++) | Humble | PASS | PASS |
+| t11 lifecycle node (Python) | Kilted | PASS | PASS |
+| t12 rclcpp component, min valid range | Lyrical | FAIL: does not build | FAIL: hard-coded range limits instead of the scan's |
+| t13 moving TF on a circle | Jazzy | PASS | FAIL: `rate.sleep()` loop without spinning blocks |
+| t14 static TF | Humble | FAIL: broadcaster is a local, destroyed at once | PASS |
+| t15 transient-local (latched) topic | Kilted | PASS | PASS |
+| t16 launch file, two namespaces (C++) | Lyrical | PASS | PASS |
+| t17 launch file + YAML parameters | Jazzy | PASS | PASS |
+| t18 two-node pipeline | Humble | PASS | PASS |
+| t19 counter with reset service (C++) | Kilted | PASS | FAIL: node passed to the executor as a temporary, destroyed |
+| t20 speed limiter with parameter validation | Lyrical | PASS | PASS |
+
+Every failure above was checked by hand and is a real bug in the generated package. Grader problems found and fixed
+before these grades: a stale ROS 2 CLI daemon (failed `ros2 lifecycle` calls), and test publishers the agent left
+running in the container, which fed checks stale data; checks now stop leftover ROS processes and restart the daemon.
+
+**Verdict.** Use the **base model** in the agent: it is correct on 18 of 20 tasks against 15 of 20. The fine-tuned
+model writes packages closer to the training data and decodes about 16% faster, but makes more semantic C++ mistakes
+(object lifetimes, undefined behaviour, blocking loops) that compile and start, so only behaviour checks catch them.
+That matches it having lost its reasoning step. A better fine-tune would train on successful agent sessions with
+reasoning kept, rather than on raw source files.
+
 An earlier 448-example run on release facts only moved exact-fact recall from 0% to 7%: fine-tuning
 is a poor way to teach facts, which is why the main system uses retrieval.
