@@ -1,0 +1,13 @@
+title: ros2-inkling
+description: A local coding agent that writes, builds and tests ROS 2 packages and nodes
+theme: jekyll-theme-cayman
+show_downloads: false
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+  collections: false
+exclude:
+  - bench2/
+  - brev_samples.json
+  - brev_summary.json

@@ -26,5 +26,11 @@
       }
     }
   },
-  "model": "vllm/inkling-ros2"
+  "model": "vllm/inkling-ros2",
+  "disabled_providers": [
+    "opencode"
+  ],
+  "enabled_providers": [
+    "vllm"
+  ]
 }
