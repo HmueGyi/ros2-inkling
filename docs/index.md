@@ -35,6 +35,28 @@ On an earlier 10-task benchmark with the base model: one-shot generation 4 / 10,
 agent 10 / 10 (7 / 10 under the stricter check). Most of the gain comes from letting the model look things up and test
 its own work. Details and every failure, task by task: [results](results.md).
 
+## Hardware
+
+<p align="center"><img src="https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/desktops/dell-pro-max/fcm1253/media-gallery/desktop-dell-pro-max-fcm1253-micro-bk-gallery-1.psd?fmt=png-alpha&pscan=auto&scl=1&wid=1200&hei=606&qlt=100,0&resMode=sharp2&size=1200,606" alt="Dell Pro Max with GB10" width="520"><br>
+<sub>Dell Pro Max with GB10. Image: Dell Technologies.</sub></p>
+
+Everything in this repository was developed and measured on a **Dell Pro Max with GB10**, a desktop built on the
+NVIDIA GB10 Grace Blackwell superchip (the NVIDIA DGX Spark platform). The model server, the agent, the Docker build
+containers and the benchmarks all run on this one machine.
+
+| | Measured on this machine |
+|---|---|
+| GPU | NVIDIA GB10 (Blackwell), NVFP4 and MXFP8 support |
+| Memory | 128 GB unified CPU/GPU memory (121 GiB usable) |
+| CPU architecture | Arm64 (aarch64) |
+| Storage | 4 TB NVMe (3.6 TiB) |
+| OS | Ubuntu 24.04, Docker with the NVIDIA container runtime |
+| Inkling 2 Mini on vLLM | about 20 GB of weights; 47 tok/s (base) and 55 tok/s (fine-tuned) for one request, 108-130 tok/s for four |
+| LoRA training (bf16, 53 GB) | fits in memory; about 70-125 training tokens/s (the full run used 2x RTX PRO 6000 on Brev instead) |
+
+Running the model server and a 53 GB training job at the same time exhausted memory and restarted the machine once:
+run one heavy GPU job at a time.
+
 ## Example request
 
 ```text
@@ -55,7 +77,7 @@ hf download thinkingmachines/Inkling-2-Mini --local-dir ~/inkling-ft/model
 ros2agent new my_robot jazzy && ros2agent my_robot
 ```
 
-Needs an NVIDIA GPU machine with Docker and the NVIDIA container runtime (tested on a DGX Spark), Python 3.10+, and
+Needs an NVIDIA GPU machine with Docker and the NVIDIA container runtime (tested on a Dell Pro Max with GB10), Python 3.10+, and
 OpenCode or Claude Code. Full instructions in the [README](https://github.com/kabilankb/ros2-inkling#readme).
 
 ## License

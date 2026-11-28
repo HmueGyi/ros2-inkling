@@ -17,4 +17,4 @@ body:
     attributes: {label: ROS 2 distro, options: [Humble, Jazzy, Kilted, Lyrical, not distro-specific]}
   - type: input
     id: env
-    attributes: {label: Machine, description: "GPU / OS / vLLM image, e.g. DGX Spark, vllm/vllm-openai:nightly"}
+    attributes: {label: Machine, description: "GPU / OS / vLLM image, e.g. Dell Pro Max with GB10, vllm/vllm-openai:nightly"}

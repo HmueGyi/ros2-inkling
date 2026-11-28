@@ -8,7 +8,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy%20%7C%20Kilted%20%7C%20Lyrical-22314E)
 ![Model](https://img.shields.io/badge/model-Inkling%202%20Mini-6B4FBB)
-![Runs on](https://img.shields.io/badge/runs%20on-DGX%20Spark-76B900)
+![Runs on](https://img.shields.io/badge/runs%20on-Dell%20Pro%20Max%20GB10-0076CE)
 
 **[Project page](https://kabilankb.github.io/ros2-inkling/)** · [Docs](docs/README.md) · [Results](docs/results.md)
 
@@ -51,9 +51,31 @@ PASS (ROS 2 jazzy): 1 package(s) built and started
 Fine-tuned model with the updated agent instructions, and Claude Code as the agent: in progress.
 Full tables, failure analysis and the earlier benchmarks: [docs/results.md](docs/results.md).
 
+## Hardware
+
+<p align="center"><img src="https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/desktops/dell-pro-max/fcm1253/media-gallery/desktop-dell-pro-max-fcm1253-micro-bk-gallery-1.psd?fmt=png-alpha&pscan=auto&scl=1&wid=1200&hei=606&qlt=100,0&resMode=sharp2&size=1200,606" alt="Dell Pro Max with GB10" width="520"><br>
+<sub>Dell Pro Max with GB10. Image: Dell Technologies.</sub></p>
+
+Everything in this repository was developed and measured on a **Dell Pro Max with GB10**, a desktop built on the
+NVIDIA GB10 Grace Blackwell superchip (the NVIDIA DGX Spark platform). The model server, the agent, the Docker build
+containers and the benchmarks all run on this one machine.
+
+| | Measured on this machine |
+|---|---|
+| GPU | NVIDIA GB10 (Blackwell), NVFP4 and MXFP8 support |
+| Memory | 128 GB unified CPU/GPU memory (121 GiB usable) |
+| CPU architecture | Arm64 (aarch64) |
+| Storage | 4 TB NVMe (3.6 TiB) |
+| OS | Ubuntu 24.04, Docker with the NVIDIA container runtime |
+| Inkling 2 Mini on vLLM | about 20 GB of weights; 47 tok/s (base) and 55 tok/s (fine-tuned) for one request, 108-130 tok/s for four |
+| LoRA training (bf16, 53 GB) | fits in memory; about 70-125 training tokens/s (the full run used 2x RTX PRO 6000 on Brev instead) |
+
+Running the model server and a 53 GB training job at the same time exhausted memory and restarted the machine once:
+run one heavy GPU job at a time.
+
 ## Quick start
 
-Requirements: an NVIDIA GPU machine with Docker and the NVIDIA container runtime (tested on a DGX Spark; Inkling
+Requirements: an NVIDIA GPU machine with Docker and the NVIDIA container runtime (tested on a Dell Pro Max with GB10; Inkling
 2 Mini needs about 20 GB, 32 GB or more recommended), Python 3.10+, git, and
 [OpenCode](https://opencode.ai) and/or Claude Code.
 

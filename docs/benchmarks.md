@@ -1,6 +1,6 @@
 # Benchmarks
 
-Two benchmarks, both run on a DGX Spark with the agent and the model on the same machine.
+Two benchmarks, both run on a Dell Pro Max with GB10 with the agent and the model on the same machine.
 
 ## agent_bench (10 tasks, build + start)
 

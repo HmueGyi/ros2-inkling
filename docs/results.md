@@ -1,6 +1,6 @@
 # Results
 
-All measured on a DGX Spark (GB10) serving Inkling 2 Mini with vLLM, November 2026.
+All measured on a Dell Pro Max with GB10 (NVIDIA GB10, DGX Spark platform) serving Inkling 2 Mini with vLLM, November 2026.
 "Pass" means the package builds with colcon in the distro's `ros:<distro>-ros-base` image and every executable
 starts without crashing for 6 seconds. It does not check behaviour. Each benchmark is the 10 tasks in
 `rag/tasks.jsonl`, run once, so a difference of one or two tasks can be noise.
