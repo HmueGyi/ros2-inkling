@@ -1,3 +1,5 @@
+[Home](index.md) · [What it can build](capabilities.md) · [Writing requests](prompting.md) · [Architecture](architecture.md) · [Benchmarks](benchmarks.md) · [Fine-tuning](fine-tuning.md) · [Results](results.md) · [GitHub](https://github.com/kabilankb/ros2-inkling)
+
 # What it can build
 
 What the agent does in ROS 2 development, split by the evidence behind it. "Benchmarks" are the runs in

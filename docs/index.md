@@ -3,14 +3,12 @@ layout: default
 title: ros2-inkling
 ---
 
+**[What it can build](capabilities.md)** · [Writing requests](prompting.md) · [Architecture](architecture.md) · [Benchmarks](benchmarks.md) · [Fine-tuning](fine-tuning.md) · [Results](results.md) · [GitHub](https://github.com/kabilankb/ros2-inkling)
+
 Describe a ROS 2 package; a coding agent running on your own GPU looks up official examples for your distro,
 writes the package, builds it in that distro's Docker image, starts every node and launch file, and fixes it until it
 works. Model: [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on vLLM. Distros: **Humble,
 Jazzy, Kilted, Lyrical**.
-
-[Source code on GitHub](https://github.com/kabilankb/ros2-inkling) · [What it can build](capabilities.md) ·
-[Architecture](architecture.md) · [Writing requests](prompting.md) · [Benchmarks](benchmarks.md) ·
-[Fine-tuning](fine-tuning.md) · [All results](results.md)
 
 ## How it works
 
