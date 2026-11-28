@@ -8,7 +8,7 @@ writes the package, builds it in that distro's Docker image, starts every node a
 works. Model: [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on vLLM. Distros: **Humble,
 Jazzy, Kilted, Lyrical**.
 
-[Source code on GitHub](https://github.com/kabilankb/ros2-inkling) ·
+[Source code on GitHub](https://github.com/kabilankb/ros2-inkling) · [What it can build](capabilities.md) ·
 [Architecture](architecture.md) · [Writing requests](prompting.md) · [Benchmarks](benchmarks.md) ·
 [Fine-tuning](fine-tuning.md) · [All results](results.md)
 
@@ -20,6 +20,12 @@ Jazzy, Kilted, Lyrical**.
 | 2. Write the complete package | the agent (OpenCode or Claude Code) on the local model |
 | 3. Build and smoke-test | `ros2check`: rosdep + colcon in `ros:<distro>-ros-base`; every package visible to ROS, every node starts, every launch file loads |
 | 4. Test behaviour and fix | `ros2exec`: echo topics, call services, set parameters, compare with the request |
+
+## What it can build
+
+Packages, nodes, custom interfaces, lifecycle nodes, components, TF, QoS, launch files with YAML parameters,
+Nav2 plugins and ros2_control hardware interfaces, on Humble, Jazzy, Kilted and Lyrical, and it fixes its own build
+errors. What is proven, what is likely and what is out of scope: [What it can build](capabilities.md).
 
 ## Results
 

@@ -122,6 +122,7 @@ docs/                    architecture, prompting, benchmarks, fine-tuning, resul
 
 | Page | Contents |
 |---|---|
+| [What it can build](docs/capabilities.md) | proven, likely and out-of-scope ROS 2 work, and mistakes to review |
 | [Architecture](docs/architecture.md) | components, the agent's workflow, isolation |
 | [Prompting](docs/prompting.md) | request template, examples, what each part buys |
 | [Benchmarks](docs/benchmarks.md) | how the benchmarks work and how the grader is validated |
