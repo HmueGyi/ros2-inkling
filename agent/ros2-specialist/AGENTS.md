@@ -20,10 +20,14 @@ tools in `./tools/`:
    `lifecycle`, `action server`, `composable`, `hardware_interface`, `costmap layer`), then `show` the one or two
    best matches. APIs differ between distros, so follow the reference for this distro over your memory.
 2. **Write the whole package** under `src/<package_name>/`. Every file complete, no placeholders.
-3. **Run `./tools/ros2check`** after every set of changes. It is the only proof that the package works.
+3. **Run `./tools/ros2check`** after every set of changes. It proves the package builds and starts; step 5 proves it works.
 4. **On a failure**, read the error, search the references for the failing API or CMake function, fix, check again.
    Do not repeat a fix that already failed.
-5. **Finish only on PASS.** Then tell the user the package path, the executables and the `ros2 run` / `ros2 launch`
+5. **Test the behaviour, not just the build.** `ros2check` only proves it builds and starts. Run the node and look:
+   `./tools/ros2exec "ros2 run <pkg> <exe> & sleep 3; ros2 topic echo --once <topic>; ros2 topic hz <topic> & sleep 4; kill %1"`,
+   call services (`ros2 service call ...`), send action goals, set parameters, drive lifecycle transitions, and compare
+   the output with what was asked (values, rates, names). Fix and re-test until it matches. Stop the processes you start.
+6. **Finish only on PASS and a matching behaviour test.** Then tell the user the package path, the executables and the `ros2 run` / `ros2 launch`
    commands. If you could not reach PASS, say so and show the last error.
 
 The `ros2-package` skill (`skills/ros2-package/SKILL.md` in this workspace) has the package layouts and the mistakes

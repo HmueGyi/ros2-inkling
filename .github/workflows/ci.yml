@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Static checks
+        run: ./scripts/lint.sh
+      - name: Reference solutions generate
+        run: |
+          python3 eval/bench2/reference/make_refs.py /tmp/refs
+          test "$(find /tmp/refs -name package.xml | wc -l)" -ge 21

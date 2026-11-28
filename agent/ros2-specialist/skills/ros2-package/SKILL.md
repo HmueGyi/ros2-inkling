@@ -63,3 +63,17 @@ End `CMakeLists.txt` with `ament_package()`.
 - **Python**: a node missing from `console_scripts`, a missing `resource/<pkg>` file, or a launch folder that is
   not in `data_files`.
 - **Launch files** must be installed, or `ros2 launch` cannot find them.
+
+## Runtime mistakes that build and start fine (check for each before finishing)
+
+- **Object lifetime (C++).** Keep publishers, subscriptions, timers, services, TF broadcasters and
+  `StaticTransformBroadcaster` as class members, never locals in the constructor. In `main`, keep the node alive:
+  `auto node = std::make_shared<MyNode>(); executor.add_node(node); executor.spin();` (the executor holds only a weak
+  reference, so `executor.add_node(std::make_shared<MyNode>())` destroys the node at once). Simplest: `rclcpp::spin(node)`.
+- **Writing into empty containers (C++).** `std::transform(in.begin(), in.end(), out.begin(), f)` needs `out` sized
+  first: `std::string out = in;` or `out.resize(in.size())`, or use `std::back_inserter(out)`.
+- **Blocking loops (Python).** Never `while rclpy.ok(): ...; rate.sleep()` without a spinning executor: `Rate.sleep()`
+  blocks forever. Use `self.create_timer(period, callback)` and `rclpy.spin(node)`.
+- **Use the message's own fields** (`scan.range_min`, `scan.range_max`, `header.frame_id`), not hard-coded constants,
+  unless the request gives fixed values.
+- **Names exactly as requested**: package, executable, node name, topic and service names (absolute `/name` when given).

@@ -1,0 +1,15 @@
+name: Package the agent gets wrong
+description: A ROS 2 request the agent fails on (good material for the benchmark)
+labels: [benchmark]
+body:
+  - type: textarea
+    id: request
+    attributes: {label: Request given to the agent, description: "The exact prompt, with distro, names and types."}
+    validations: {required: true}
+  - type: textarea
+    id: wrong
+    attributes: {label: What was wrong, description: "Build error, crash, or wrong behaviour; include the ros2check output."}
+    validations: {required: true}
+  - type: textarea
+    id: test
+    attributes: {label: How to test it, description: "Topic/service/action behaviour a check script could verify."}

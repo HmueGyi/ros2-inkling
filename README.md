@@ -1,95 +1,116 @@
+<div align="center">
+
 # ros2-inkling
 
-A local coding agent that writes ROS 2 packages and nodes for **Humble, Jazzy, Kilted and Lyrical**, running on
-[Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) served by vLLM. The agent looks up official
-examples for the target distro, writes the package, then builds and starts it in that distro's Docker image and fixes
-it until it passes.
+**A local coding agent that writes, builds and tests ROS 2 packages and nodes.**
 
-On a 10-task benchmark (services, components, custom actions, lifecycle nodes, ros2_control, Nav2 plugins) the agent
-builds and starts **10 of 10** packages, against 4 of 10 for the plain model. See [docs/results.md](docs/results.md).
+[![CI](https://github.com/kabilankb/ros2-inkling/actions/workflows/ci.yml/badge.svg)](https://github.com/kabilankb/ros2-inkling/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy%20%7C%20Kilted%20%7C%20Lyrical-22314E)
+![Model](https://img.shields.io/badge/model-Inkling%202%20Mini-6B4FBB)
+![Runs on](https://img.shields.io/badge/runs%20on-DGX%20Spark-76B900)
 
+</div>
+
+You describe a package; the agent looks up official examples for your ROS 2 distro, writes the package, builds it in
+that distro's Docker image, starts every node and launch file, tests the behaviour and fixes it until it works.
+Everything runs on your own GPU with [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on vLLM.
+
+```console
+$ ros2agent new battery jazzy
+$ ros2agent battery "ROS 2 Jazzy, C++ package battery_monitor: subscribe to sensor_msgs/msg/BatteryState on
+  /battery, publish std_msgs/msg/Bool on /battery_low (true below 20%) at 1 Hz. Prove it works."
+... (illustrative output)
+PASS (ROS 2 jazzy): 1 package(s) built and started
+  battery_monitor monitor: running
 ```
-request ──► agent (OpenCode or Claude Code) ──► ./tools/ros2ref    search 6,190 official references for the distro
-              │      model: Inkling 2 Mini        ./tools/ros2check  rosdep + colcon build + start each node (Docker)
-              │      on vLLM (local GPU)          ./tools/ros2exec   run ros2 commands in the same container
-              └──── repeats until ros2check prints PASS
-```
 
-## Layout
+## Highlights
 
-| Folder | What it is |
-|---|---|
-| `agent/ros2-specialist/` | The agent workspace kit: instructions (`AGENTS.md`), skill, tools, `ros2agent` (OpenCode) and `ros2claude` (Claude Code on the local model). Also an OpenHarness package. |
-| `rag/` | `ros2gen.py`: retrieval index and a one-shot generate-build-fix tool; `ros2gen.sh`: model server control and shortcuts |
-| `dataset/` | Builds the reference index and the fine-tuning set from official sources; `releases/` has the release-facts set |
-| `training/` | LoRA fine-tuning (1 or 2 GPUs, Docker), the Brev orchestrator, and `merge_lora.py` to bake the adapter into the checkpoint |
-| `eval/` | Agent benchmark, release-facts quiz, held-out loss, base-vs-fine-tuned comparison |
-| `scripts/` | `fetch_sources.sh`, `build_data.sh`, `install.sh` |
+- **Four distros**: Humble, Jazzy, Kilted and Lyrical, each with its own references and build image.
+- **Grounded**: searches 6,190 official packages, files and tutorials (ros2 examples and demos, ROS 2 docs, Nav2,
+  MoveIt 2, ros2_control) instead of relying on memory.
+- **Self-checking**: `ros2check` builds with colcon, requires every package to be visible to ROS, starts every node and
+  loads every launch file; the agent then tests behaviour before it finishes.
+- **Your choice of agent**: OpenCode (`ros2agent`) or Claude Code (`ros2claude`), both on the local model. No cloud
+  account needed.
+- **Fine-tuning included**: LoRA training (1-2 GPUs or a rented Brev instance), adapter merge, Hugging Face upload.
+- **Measured**: a 20-task benchmark with hidden behaviour checks, validated against reference solutions.
 
-## Requirements
+## Results
 
-- An NVIDIA GPU machine with Docker and the NVIDIA container runtime. Tested on a DGX Spark (128 GB unified memory).
-  Inkling 2 Mini needs about 20 GB for weights; 32 GB or more is recommended.
-- Python 3.10+ (standard library only for the tools), git, rsync.
-- An agent: [OpenCode](https://opencode.ai) (`curl -fsSL https://opencode.ai/install | bash`) and/or Claude Code.
+20 tasks with hidden behaviour checks (`eval/bench2`), OpenCode agent, one run per task:
 
-## Setup
+| Model | Builds | Starts | **Behaves correctly** | Speed (1 request) |
+|---|---|---|---|---|
+| Inkling 2 Mini (base) | 19 / 20 | 19 / 20 | **18 / 20** | 47 tok/s |
+| Inkling 2 Mini + ROS 2 LoRA | 19 / 20 | 19 / 20 | **15 / 20** | 55 tok/s |
+
+Fine-tuned model with the updated agent instructions, and Claude Code as the agent: in progress.
+Full tables, failure analysis and the earlier benchmarks: [docs/results.md](docs/results.md).
+
+## Quick start
+
+Requirements: an NVIDIA GPU machine with Docker and the NVIDIA container runtime (tested on a DGX Spark; Inkling
+2 Mini needs about 20 GB, 32 GB or more recommended), Python 3.10+, git, and
+[OpenCode](https://opencode.ai) and/or Claude Code.
 
 ```bash
-git clone <this repo> && cd ros2-inkling
-./scripts/build_data.sh            # clones the sources (~5.5 GB) and builds rag/corpus.jsonl and the datasets
-./scripts/install.sh               # on this machine, or: ./scripts/install.sh user@gpu-host
-```
+git clone https://github.com/kabilankb/ros2-inkling && cd ros2-inkling
+make data                         # clone the sources (~5.5 GB), build the reference index
+make install                      # or: make install HOST=user@gpu-host
 
-Download the model and start the server (on the GPU machine):
-
-```bash
+# on the GPU machine
 hf download thinkingmachines/Inkling-2-Mini --local-dir ~/inkling-ft/model
-docker pull vllm/vllm-openai:nightly
 for d in humble jazzy kilted lyrical; do docker pull ros:$d-ros-base; done
-~/ros2_rag/ros2gen.sh server base  # vLLM with tool calling, 35% of GPU memory, 64k context
+~/ros2_rag/ros2gen.sh server base
 ```
 
-## Use
+## Usage
 
 ```bash
-ros2agent new my_robot jazzy       # make a workspace (humble | jazzy | kilted | lyrical)
-ros2agent my_robot                 # chat with the OpenCode agent
-ros2claude my_robot                # or Claude Code, on the same local model (no Anthropic account needed)
-ros2agent my_robot "Create a C++ lifecycle node that publishes sensor_msgs/Temperature at 5 Hz"
+ros2agent new my_robot jazzy      # workspace in ~/ros2_agent_ws/my_robot
+ros2agent my_robot                # chat with the OpenCode agent
+ros2claude my_robot               # or Claude Code on the same local model
+ros2agent my_robot "<request>"    # one request, non-interactive
 
 cd ~/ros2_agent_ws/my_robot
-./tools/ros2check                                   # build and start-check everything in src/
+./tools/ros2check                                   # build, start nodes, load launch files
 ./tools/ros2exec --timeout 60 "ros2 run <pkg> <exe>"
-./tools/ros2exec "ros2 topic echo /chatter"
+./tools/ros2exec "ros2 topic echo --once /chatter"
 ```
 
-One-shot generation without an agent:
+How to write requests that work: [docs/prompting.md](docs/prompting.md).
 
-```bash
-~/ros2_rag/ros2gen.sh jazzy "Create a Python package with a talker and a listener on /chatter"
-~/ros2_rag/ros2gen.sh run jazzy
+## Repository layout
+
+```
+agent/ros2-specialist/   workspace kit: AGENTS.md, skill, tools (ros2ref, ros2check, ros2exec), ros2agent, ros2claude
+rag/                     model-server control (ros2gen.sh) and the one-shot generate-build-fix tool (ros2gen.py)
+dataset/                 builds the reference index and the training sets from official sources
+training/                LoRA training, Brev orchestration, adapter merge
+eval/                    benchmarks: agent_bench, bench2 (behaviour), facts quiz, held-out loss, speed
+scripts/                 fetch_sources, build_data, install, lint
+docs/                    architecture, prompting, benchmarks, fine-tuning, results
 ```
 
-## Fine-tuning (optional)
+## Documentation
 
-The agent works on the base model. A LoRA fine-tune on the ROS 2 code set is in `training/`:
+| Page | Contents |
+|---|---|
+| [Architecture](docs/architecture.md) | components, the agent's workflow, isolation |
+| [Prompting](docs/prompting.md) | request template, examples, what each part buys |
+| [Benchmarks](docs/benchmarks.md) | how the benchmarks work and how the grader is validated |
+| [Fine-tuning](docs/fine-tuning.md) | training settings, Brev run, merging and serving |
+| [Results](docs/results.md) | every measured number, task by task |
 
-```bash
-./scripts/build_data.sh                     # creates training/data/
-cd training && ./setup.sh && ./run.sh smoke && ./run.sh   # on a machine with 1-2 large GPUs (about 53 GB per GPU)
-python3 merge_lora.py ~/inkling-ft/model out/lora_adapter ~/inkling-ft/model-ros2
-~/ros2_rag/ros2gen.sh server ros2           # serve the merged model as "inkling-ros2"
-```
+## Contributing
 
-`training/brev_orchestrate.sh` runs the whole thing on a rented Brev instance from a laptop: smoke test, training,
-copy back, upload to a private Hugging Face repo (`HF_REPO=user/name`), delete the instance.
-Whether the fine-tune beats the base model in the agent loop is still being measured; see the results page.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Requests the agent gets wrong are especially useful: open a
+"Package the agent gets wrong" issue.
 
-## Data and licences
+## License
 
-The code in this repository is licensed under the [Apache License 2.0](LICENSE).
-
-The reference index and training data are built from ros2/examples, ros2/demos and ros2_documentation, Nav2,
-MoveIt 2 and ros2_control. Those projects are under Apache 2.0, BSD, LGPL (Nav2) and CC-BY 4.0 (documentation), and
-the generated files keep their terms. Inkling 2 Mini is Apache 2.0.
+Code: [Apache License 2.0](LICENSE). The reference index and training data are generated from ros2/examples,
+ros2/demos, ros2_documentation, Nav2, MoveIt 2 and ros2_control, which are under Apache 2.0, BSD, LGPL (Nav2) and
+CC-BY 4.0 (documentation); generated files keep those terms. Inkling 2 Mini is Apache 2.0.
