@@ -10,6 +10,8 @@
 ![Model](https://img.shields.io/badge/model-Inkling%202%20Mini-6B4FBB)
 ![Runs on](https://img.shields.io/badge/runs%20on-DGX%20Spark-76B900)
 
+**[Project page](https://kabilankb.github.io/ros2-inkling/)** · [Docs](docs/README.md) · [Results](docs/results.md)
+
 </div>
 
 You describe a package; the agent looks up official examples for your ROS 2 distro, writes the package, builds it in
