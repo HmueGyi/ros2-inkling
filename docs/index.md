@@ -10,6 +10,17 @@ writes the package, builds it in that distro's Docker image, starts every node a
 works. Model: [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on vLLM. Distros: **Humble,
 Jazzy, Kilted, Lyrical**.
 
+## Demo
+
+<video src="media/demo-battery-monitor.mp4" poster="media/demo-battery-monitor.jpg" controls muted playsinline
+       style="width:100%;max-width:960px;border-radius:6px"></video>
+
+OpenCode running on the local fine-tuned model (`Inkling 2 Mini · ROS 2 fine-tune · vLLM (local)`) on the
+Dell Pro Max with GB10, given the request *"ROS 2 Jazzy, C++ package battery_monitor: subscribe to
+sensor_msgs/msg/BatteryState on /battery, publish std_msgs/msg/Bool on /battery_low (true below 20%) at 1 Hz. Prove
+it works..."*. It reads the workspace instructions and skill, then writes `package.xml`, `CMakeLists.txt` and the
+node header. 42 s, real time; the clip ends before the build and test steps.
+
 ## How it works
 
 | Step | Tool |

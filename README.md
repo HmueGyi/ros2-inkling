@@ -27,6 +27,9 @@ PASS (ROS 2 jazzy): 1 package(s) built and started
   battery_monitor monitor: running
 ```
 
+[![Demo: the agent writing a ROS 2 package on the local model](docs/media/demo-battery-monitor.jpg)](https://kabilankb.github.io/ros2-inkling/#demo)
+<sub>Demo (42 s): OpenCode on the local fine-tuned Inkling 2 Mini writing a `battery_monitor` package. Click to watch on the project page.</sub>
+
 ## Highlights
 
 - **Four distros**: Humble, Jazzy, Kilted and Lyrical, each with its own references and build image.
