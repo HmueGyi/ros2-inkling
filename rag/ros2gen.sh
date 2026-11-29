@@ -35,7 +35,7 @@ start_server() {
   else
     echo "[server] starting vLLM with the $VARIANT model ($SERVED, about 5 minutes) ..."
     docker rm -f inkling >/dev/null 2>&1 || true
-    docker run -d --name inkling --gpus all --ipc=host -p 8000:8000 \
+    docker run -d --name inkling --restart unless-stopped --gpus all --ipc=host -p 8000:8000 \
     -e HF_HUB_OFFLINE=1 -v "$MODEL_DIR:/model" \
     vllm/vllm-openai:nightly /model \
     --served-model-name "$SERVED" \

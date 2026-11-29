@@ -9,7 +9,7 @@
 The workspace is the current directory (or $HARNESS_WORKSPACE). Its distro comes from ros2.json.
 Builds run in a long-lived container per workspace and distro, with the workspace mounted at /ws.
 """
-import argparse, datetime, hashlib, json, os, re, shlex, subprocess, sys
+import argparse, datetime, hashlib, json, os, re, shlex, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault("ROS2GEN_CORPUS", os.path.join(HERE, "corpus.jsonl"))
@@ -116,6 +116,53 @@ def packages():
     return found
 
 
+START_HELPER = r"""
+import os, signal, subprocess, sys, time
+pkg, exe, log = sys.argv[1], sys.argv[2], sys.argv[3]
+p = subprocess.Popen(["ros2", "run", pkg, exe], stdin=subprocess.DEVNULL, stdout=open(log, "w"),
+                     stderr=subprocess.STDOUT, start_new_session=True)
+def cpu_ticks():
+    total = 0
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            f = open(f"/proc/{d}/stat").read().rsplit(")", 1)[1].split()
+        except OSError:
+            continue
+        if int(f[3]) == p.pid:                   # field 6 (session id) after the command name
+            total += int(f[11]) + int(f[12])     # utime + stime
+    return total
+time.sleep(2); t0, c0 = time.time(), cpu_ticks(); time.sleep(4); t1, c1 = time.time(), cpu_ticks()
+alive = p.poll() is None
+cpu = int(100 * (c1 - c0) / os.sysconf("SC_CLK_TCK") / (t1 - t0)) if alive else 0
+if alive:
+    os.killpg(p.pid, signal.SIGKILL)
+rc = p.wait()
+print(f"__START cpu={cpu} alive={int(alive)} rc={137 if alive else (rc if rc >= 0 else 128 - rc)}")
+"""
+
+
+def recent_packages(pkgs, hours=3.0):
+    """Packages with a file changed in the last `hours` (build outputs and hidden folders ignored)."""
+    now, out = time.time(), []
+    for name, rel in pkgs.items():
+        newest = 0.0
+        for dp, dn, fn in os.walk(os.path.join(WS, rel)):
+            dn[:] = [x for x in dn if not x.startswith(".") and x not in ("build", "install", "log", "__pycache__")]
+            for f in fn:
+                try:
+                    newest = max(newest, os.path.getmtime(os.path.join(dp, f)))
+                except OSError:
+                    pass
+        if now - newest < hours * 3600:
+            out.append(name)
+        ages = getattr(recent_packages, "ages", {}); ages[name] = newest; recent_packages.ages = ages
+    if not out and getattr(recent_packages, "ages", None):        # nothing changed lately: the newest package
+        out = [max(recent_packages.ages, key=recent_packages.ages.get)]
+    return sorted(out)
+
+
 def cmd_check(a):
     d = distro_of(a.distro)
     pkgs = packages()
@@ -123,6 +170,16 @@ def cmd_check(a):
         print("FAIL: no package found. Put packages in src/<package_name>/ with a package.xml.")
         write_verdict(False, "No packages yet", [], "pending", "pending")
         return 1
+    unknown = [p for p in a.packages if p not in pkgs]
+    if unknown:
+        print(f"FAIL: no package named {', '.join(unknown)} in src/. Packages here: {', '.join(sorted(pkgs))}")
+        return 1
+    chosen = a.packages or ([] if a.all else recent_packages(pkgs))
+    skipped = sorted(set(pkgs) - set(chosen)) if chosen else []
+    if chosen and skipped:
+        print(f"[check] checking {', '.join(chosen)} (changed recently); not checking {', '.join(skipped)}. "
+              f"Use ./tools/ros2check --all for every package.", flush=True)
+    a.packages = chosen
     box = box_for(d)
     uid = f"{os.getuid()}:{os.getgid()}"
     sel = f"--packages-up-to {' '.join(shlex.quote(p) for p in a.packages)}" if a.packages else ""
@@ -159,15 +216,26 @@ def cmd_check(a):
         rc, exes = in_box(box, d, f"cd /ws && source install/setup.bash && ros2 pkg executables {shlex.quote(p)}")
         exes = [l.split()[1] for l in exes.strip().split("\n") if len(l.split()) == 2 and l.split()[0] == p]
         for e in exes[:6]:
-            rc, o = in_box(box, d, f"cd /ws && source install/setup.bash && set -o pipefail && "
-                                           f"timeout -s KILL 6 ros2 run {p} {e} 2>&1 | tail -n 40", 120)
+            # start it alone, let it settle, measure its CPU use with no input, then stop its whole process group
+            log = f"/tmp/start_{p}_{e}.log"
+            _, o = in_box(box, d, f"cd /ws && source install/setup.bash && "
+                                  f"r=$(python3 -c {shlex.quote(START_HELPER)} {shlex.quote(p)} {shlex.quote(e)} {log}); "
+                                  f"tail -n 40 {log}; echo \"$r\"", 120)
+            m = re.search(r"__START cpu=(\d+) alive=(\d) rc=(\d+)", o)
+            cpu, alive, rc = (int(m.group(1)), m.group(2) == "1", int(m.group(3))) if m else (0, False, 1)
+            o = o.split("__START")[0]
             crashed = rc in (126, 127, 134, 139) or re.search(
                 r"Traceback \(most recent call last\)|terminate called|Segmentation fault|symbol lookup error|"
                 r"ModuleNotFoundError|ImportError|No executable found|cannot open shared object", o)
-            if rc not in (0, 137) and crashed:
+            if not alive and rc != 0 and crashed:
                 problems.append((p, e, rc, o[-3500:]))
-            report.append(f"  {p} {e}: " + ("CRASHED at start" if rc not in (0, 137) and crashed else
-                                            "running" if rc == 137 else "exited cleanly" if rc == 0 else f"exited with code {rc} (no crash; may need arguments)"))
+                report.append(f"  {p} {e}: CRASHED at start")
+            elif alive and cpu >= 85:
+                problems.append((p, f"busy {e}", cpu, o[-1500:]))
+                report.append(f"  {p} {e}: running but uses {cpu}% CPU with no input (busy loop)")
+            else:
+                report.append(f"  {p} {e}: " + (f"running ({cpu}% CPU)" if alive else "exited cleanly" if rc == 0
+                                                else f"exited with code {rc} (no crash; may need arguments)"))
         if not exes:
             report.append(f"  {p}: built (no executables)")
         # launch files: start each for a few seconds; an error while loading the file is a failure
@@ -185,6 +253,8 @@ def cmd_check(a):
         p, e, rc, o = problems[0]
         what = (f"`ros2 {e.replace('launch ', 'launch ' + p + ' ', 1)}` failed to load" if e.startswith("launch ")
                 else f"package {p} is not usable by ROS" if e == "package"
+                else (f"`ros2 run {p} {e[5:]}` uses {rc}% CPU while idle: a loop without a sleep or timer (busy loop). "
+                      f"Use create_timer / create_wall_timer and spin, or block on input with a timeout") if e.startswith("busy ")
                 else f"`ros2 run {p} {e}` exited with code {rc} right after start")
         print(f"FAIL at start check (ROS 2 {d}): {what}\n\n{o}\n\nAll executables and launch files:\n" + "\n".join(report))
         write_verdict(False, f"{p} {e} crashes at start", [{"severity": "error", "kind": "run", "message": f"ros2 run {p} {e} exited with code {rc}"}], "done", "active")
@@ -199,8 +269,13 @@ def cmd_exec(a):
     d = distro_of(a.distro)
     box = box_for(d)
     src = "source install/setup.bash 2>/dev/null; " if os.path.exists(os.path.join(WS, "install", "setup.bash")) else ""
-    rc, out = in_box(box, d, f"cd /ws && {src}set -o pipefail && timeout -s KILL {a.timeout} bash -c {shlex.quote(a.command)} 2>&1 | tail -n 120",
-                             a.timeout + 60)
+    cleanup = "" if a.keep else (
+        "; for q in $(ps -eo pid=); do case \" $before \" in *\" $q \"*) continue;; esac; [ $q = $$ ] && continue; "
+        "c=$({ tr '\\0' ' ' < /proc/$q/cmdline; } 2>/dev/null); case \"$c\" in *_ros2_daemon*|\"sleep infinity\"*|\"\") ;; "
+        "*/ws/install/*|*ros2\\ *|*python3*|*/opt/ros/*) kill -9 $q 2>/dev/null;; esac; done")
+    rc, out = in_box(box, d, f"before=$(ps -eo pid= | tr '\\n' ' '); cd /ws && {src}set -o pipefail && "
+                             f"timeout -s KILL {a.timeout} bash -c {shlex.quote(a.command)} 2>&1 | tail -n 120; rc=$?"
+                             f"{cleanup}; exit $rc", a.timeout + 60)
     print(out.rstrip())
     if rc == 137:
         print(f"\n(stopped after {a.timeout} seconds; the process was still running)")
@@ -214,7 +289,9 @@ def main():
     r = sub.add_parser("ref"); r.add_argument("action", choices=["search", "show"]); r.add_argument("query")
     r.add_argument("-k", type=int, default=8); r.add_argument("--max", type=int, default=14000); r.add_argument("--distro")
     c = sub.add_parser("check"); c.add_argument("packages", nargs="*"); c.add_argument("--distro")
+    c.add_argument("--all", action="store_true", help="check every package, not only recently changed ones")
     e = sub.add_parser("exec"); e.add_argument("command"); e.add_argument("--timeout", type=int, default=20); e.add_argument("--distro")
+    e.add_argument("--keep", action="store_true", help="leave processes the command started running")
     a = ap.parse_args()
     sys.exit({"ref": cmd_ref, "check": cmd_check, "exec": cmd_exec}[a.cmd](a))
 
