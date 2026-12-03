@@ -6,11 +6,13 @@
 #   ./ros2gen.sh files jazzy                 show the files of that package
 #   ./ros2gen.sh search humble "nav2 costmap plugin"                                 show matching references
 #   ./ros2gen.sh server [ros2|base] | stop | status   start (fine-tuned ros2 model by default), stop or check the server
+#   ROS2GEN_BACKEND=external ROS2GEN_API=http://localhost:8081/v1 ./ros2gen.sh jazzy "..." use an existing server
 #
 # Distros: humble, jazzy, kilted, lyrical. Extra options after the request go to ros2gen.py (--no-rag, --fix 5).
 set -euo pipefail
 cd "$(dirname "$0")"
 API="${ROS2GEN_API:-http://localhost:8000/v1}"
+BACKEND="${ROS2GEN_BACKEND:-vllm}"
 WS="${ROS2GEN_WS:-$HOME/ros2gen_ws}"
 VARIANT="${VARIANT:-}"
 if [ "${1:-}" = server ] && [ -n "${2:-}" ]; then VARIANT="$2"; fi
@@ -23,7 +25,31 @@ esac
 GPU_FRACTION="${GPU_FRACTION:-0.35}"      # share of GPU memory for the model server
 MAX_LEN="${MAX_LEN:-65536}"
 
-server_up() { curl -s -m 5 "$API/models" 2>/dev/null | grep -q '"id"'; }
+case "$BACKEND" in
+  vllm|external) ;;
+  *) echo "unknown backend '$BACKEND' (use: vllm or external)" >&2; exit 1 ;;
+esac
+
+api_models() {
+  if [ -n "${ROS2GEN_API_KEY:-}" ]; then
+    curl -s -m 5 -H "Authorization: Bearer $ROS2GEN_API_KEY" "$API/models" 2>/dev/null
+  else
+    curl -s -m 5 "$API/models" 2>/dev/null
+  fi
+}
+
+server_up() { api_models | grep -q '"id"'; }
+
+ensure_model_server() {
+  if [ "$BACKEND" = vllm ]; then
+    start_server
+  elif ! server_up; then
+    echo "[server] no external model server at $API; start llama.cpp or set ROS2GEN_API to its /v1 endpoint" >&2
+    exit 1
+  else
+    echo "[server] using external model server at $API"
+  fi
+}
 
 start_server() {
   if server_up; then echo "[server] already running at $API"; return; fi
@@ -64,10 +90,15 @@ EOF
 }
 
 case "${1:-}" in
-  server) start_server ;;
-  stop)   docker rm -f inkling >/dev/null 2>&1 && echo "[server] stopped" || echo "[server] was not running under the name 'inkling'" ;;
+  server) ensure_model_server ;;
+  stop)
+    if [ "$BACKEND" = external ]; then
+      echo "[server] external server is not managed here; stop it on its host"
+    else
+      docker rm -f inkling >/dev/null 2>&1 && echo "[server] stopped" || echo "[server] was not running under the name 'inkling'"
+    fi ;;
   status)
-    server_up && echo "[server] running at $API, model: $(curl -s -m 5 "$API/models" | python3 -c 'import json,sys;print(", ".join(m["id"] for m in json.load(sys.stdin)["data"]))')" || echo "[server] not running"
+    server_up && echo "[server] running at $API, model: $(api_models | python3 -c 'import json,sys;print(", ".join(m["id"] for m in json.load(sys.stdin)["data"]))')" || echo "[server] not running"
     docker ps --format '{{.Names}}  {{.Status}}' | grep -E '^(inkling|ros2gen-)' || true ;;
   search) python3 ros2gen.py search --distro "$2" "$3" ;;
   files)
@@ -84,7 +115,7 @@ case "${1:-}" in
   humble|jazzy|kilted|lyrical)
     [ -n "${2:-}" ] || { echo "usage: $0 <distro> \"request\""; exit 1; }
     distro="$1"; request="$2"; shift 2
-    start_server
+    ensure_model_server
     python3 ros2gen.py gen --distro "$distro" "$request" "$@" ;;
   *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

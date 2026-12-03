@@ -16,7 +16,12 @@
     "skills": ["skills"],
     "env": {
       "ROS2_TOOLS": "${dsh}/bin",
-      "ROS2GEN_CORPUS": "${dsh}/toolchain/corpus.jsonl"
+      "ROS2GEN_CORPUS": "${dsh}/toolchain/corpus.jsonl",
+      "ROS2GEN_API": "http://localhost:8000/v1",
+      "ROS2GEN_MODEL": "inkling-ros2",
+      "ROS2_MODEL_NAME": "Inkling 2 Mini · ROS 2 fine-tune",
+      "ROS2GEN_API_KEY": "local",
+      "ROS2_OPENCODE_MODEL": "local/ros2"
     }
   },
   "toolchain": {

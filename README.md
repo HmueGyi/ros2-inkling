@@ -16,7 +16,7 @@
 
 You describe a package; the agent looks up official examples for your ROS 2 distro, writes the package, builds it in
 that distro's Docker image, starts every node and launch file, tests the behaviour and fixes it until it works.
-Everything runs on your own GPU with [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) on vLLM.
+The model runs locally with [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), using vLLM by default or an OpenAI-compatible server such as `llama.cpp`.
 
 ```console
 $ ros2agent new battery jazzy
@@ -93,6 +93,8 @@ for d in humble jazzy kilted lyrical; do docker pull ros:$d-ros-base; done
 ~/ros2_rag/ros2gen.sh server base
 ```
 
+To connect an already-running `llama.cpp` server instead, see [llama.cpp backend setup](docs/llama-cpp.md).
+
 ## Usage
 
 ```bash
@@ -127,6 +129,7 @@ docs/                    architecture, prompting, benchmarks, fine-tuning, resul
 |---|---|
 | [What it can build](docs/capabilities.md) | proven, likely and out-of-scope ROS 2 work, and mistakes to review |
 | [Architecture](docs/architecture.md) | components, the agent's workflow, isolation |
+| [llama.cpp backend](docs/llama-cpp.md) | connect the agent to an existing llama.cpp server |
 | [Prompting](docs/prompting.md) | request template, examples, what each part buys |
 | [Benchmarks](docs/benchmarks.md) | how the benchmarks work and how the grader is validated |
 | [Fine-tuning](docs/fine-tuning.md) | training settings, Brev run, merging and serving |

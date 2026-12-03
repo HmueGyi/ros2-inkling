@@ -5,7 +5,7 @@
 #   ros2agent <name> ["request"]           open the agent in that workspace; with a request, run it once and exit
 #   ros2agent list                         list workspaces and their last check result
 #
-# The model server must be up (~/ros2_rag/ros2gen.sh server).
+# The model server must be up. Set ROS2GEN_API to use an external OpenAI-compatible endpoint.
 set -euo pipefail
 DSH="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 ROOT="${ROS2_AGENT_ROOT:-$HOME/ros2_agent_ws}"
@@ -13,8 +13,25 @@ OPENCODE="${OPENCODE:-$(command -v opencode || echo "$HOME/.opencode/bin/opencod
 API="${ROS2GEN_API:-http://localhost:8000/v1}"
 
 need_server() {
-  curl -s -m 5 "$API/models" 2>/dev/null | grep -q '"id"' && return
-  echo "The model server is not answering at $API. Start it with: ~/ros2_rag/ros2gen.sh server" >&2; exit 1
+  local models model
+  models="$(curl -fsS -m 5 -H "Authorization: Bearer ${ROS2GEN_API_KEY:-local}" "$API/models" 2>/dev/null)" || {
+    echo "The model server is not answering at $API. Start it or set ROS2GEN_API to its /v1 endpoint." >&2
+    exit 1
+  }
+  model="${ROS2GEN_MODEL:-$(printf '%s' "$models" | python3 -c 'import json,sys; print((json.load(sys.stdin).get("data") or [{}])[0].get("id", ""))' 2>/dev/null)}"
+  [ -n "$model" ] || { echo "No model ID found at $API/models; set ROS2GEN_MODEL explicitly." >&2; exit 1; }
+  export ROS2GEN_API="$API" ROS2GEN_MODEL="$model"
+  export ROS2GEN_API_KEY="${ROS2GEN_API_KEY:-local}"
+  export ROS2_MODEL_NAME="${ROS2_MODEL_NAME:-$model}"
+  if [ -z "${ROS2_OPENCODE_MODEL:-}" ]; then
+    if [ "$model" = "inkling-2-mini" ]; then
+      export ROS2_OPENCODE_MODEL="local/inkling-2-mini"
+    else
+      export ROS2_OPENCODE_MODEL="local/ros2"
+    fi
+  else
+    export ROS2_OPENCODE_MODEL
+  fi
 }
 
 case "${1:-}" in

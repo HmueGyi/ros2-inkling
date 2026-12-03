@@ -19,10 +19,13 @@ import argparse, collections, json, math, os, re, shlex, subprocess, sys, time, 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORPUS = os.environ.get("ROS2GEN_CORPUS", os.path.join(HERE, "corpus.jsonl"))
 API = os.environ.get("ROS2GEN_API", "http://localhost:8000/v1")
+API_KEY = os.environ.get("ROS2GEN_API_KEY", "")
 MODEL = os.environ.get("ROS2GEN_MODEL")
 if not MODEL:
     try:
-        MODEL = json.load(urllib.request.urlopen(API + "/models", timeout=5))["data"][0]["id"]
+        headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else {}
+        req = urllib.request.Request(API + "/models", headers=headers)
+        MODEL = json.load(urllib.request.urlopen(req, timeout=5))["data"][0]["id"]
     except Exception:
         MODEL = "thinkingmachines/Inkling-2-Mini"
 WS_ROOT = os.environ.get("ROS2GEN_WS", os.path.expanduser("~/ros2gen_ws"))
@@ -98,7 +101,10 @@ def retrieve(index, query, budget=26000, per_doc=8000):
 def chat(messages, max_tokens=6000, effort="low", temperature=0.2):
     body = json.dumps({"model": MODEL, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
                        "reasoning_effort": effort}).encode()
-    req = urllib.request.Request(API + "/chat/completions", body, {"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if API_KEY:
+        headers["Authorization"] = f"Bearer {API_KEY}"
+    req = urllib.request.Request(API + "/chat/completions", body, headers)
     t = time.time()
     try:
         r = json.load(urllib.request.urlopen(req, timeout=1800))

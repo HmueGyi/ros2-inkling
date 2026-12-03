@@ -1,36 +1,54 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
-    "vllm": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "vLLM (local)",
-      "options": {
-        "baseURL": "http://localhost:8000/v1",
-        "apiKey": "local"
+  "model": "{env:ROS2_OPENCODE_MODEL}",
+  "providers": {
+    "local": {
+      "name": "Local ROS 2 model",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "{env:ROS2GEN_API}",
+        "apiKey": "{env:ROS2GEN_API_KEY}"
       },
       "models": {
-        "inkling-ros2": {
-          "name": "Inkling 2 Mini \u00b7 ROS 2 fine-tune",
+        "ros2": {
+          "modelID": "{env:ROS2GEN_MODEL}",
+          "name": "{env:ROS2_MODEL_NAME}",
+          "capabilities": {
+            "tools": true,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            },
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
           "limit": {
             "context": 65536,
             "output": 8192
           }
         },
-        "thinkingmachines/Inkling-2-Mini": {
-          "name": "Inkling 2 Mini (base)",
+        "inkling-2-mini": {
+          "modelID": "{env:ROS2GEN_MODEL}",
+          "name": "{env:ROS2_MODEL_NAME}",
+          "capabilities": {
+            "tools": true,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            },
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "compatibility": {
+            "maxTokensField": "max_tokens",
+            "reasoningField": "reasoning_content"
+          },
           "limit": {
-            "context": 65536,
+            "context": 294912,
             "output": 8192
           }
         }
       }
     }
-  },
-  "model": "vllm/inkling-ros2",
-  "disabled_providers": [
-    "opencode"
-  ],
-  "enabled_providers": [
-    "vllm"
-  ]
+  }
 }

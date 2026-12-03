@@ -1,7 +1,7 @@
 # ROS 2 Specialist: a harness for OpenHarness
 
 Turns a coding agent (OpenCode by default) into a ROS 2 package writer that runs on a local
-Inkling 2 Mini served by vLLM. The agent looks up official examples for the chosen distro, writes the
+Inkling 2 Mini served by vLLM or another OpenAI-compatible local server. The agent looks up official examples for the chosen distro, writes the
 package into `src/`, and builds and starts it in that distro's Docker image until it passes.
 
 ## Install (on the machine that runs the agent and Docker)
@@ -17,8 +17,19 @@ harness start
 ```
 
 Then **New Harness → ROS 2 Specialist**, choose an empty folder, and ask for a package.
-The model server must be up on `localhost:8000` (`~/ros2_rag/ros2gen.sh server`, started with
-`--enable-auto-tool-choice --tool-call-parser inkling`).
+By default, the model server must be up on `localhost:8000` (`~/ros2_rag/ros2gen.sh server`). To use an existing
+`llama.cpp` server on this machine instead:
+
+```bash
+export ROS2GEN_API=http://127.0.0.1:8081/v1
+ros2agent new robot1 jazzy
+ros2agent robot1
+```
+
+`ros2agent` detects the served model ID and configures OpenCode for it. See [llama.cpp backend setup](../../docs/llama-cpp.md).
+
+For the Harness UI instead, set `ROS2GEN_API`, `ROS2GEN_MODEL`, `ROS2_MODEL_NAME`, `ROS2GEN_API_KEY`, and
+`ROS2_OPENCODE_MODEL` under `agent.env` in `harness.json`, then reinstall the kit in Harness.
 
 ## Without Harness (no sign-in)
 
@@ -40,9 +51,16 @@ The workspace works on its own with OpenCode:
 mkdir ~/my_ws && cd ~/my_ws
 cp -r ~/harness_pkgs/ros2-specialist/template/. .
 HARNESS_DSH_DIR=~/harness_pkgs/ros2-specialist sh ~/harness_pkgs/ros2-specialist/toolchain/init-workspace.sh
+export ROS2GEN_API=http://localhost:8000/v1
+export ROS2GEN_MODEL=thinkingmachines/Inkling-2-Mini
+export ROS2_MODEL_NAME="Inkling 2 Mini"
+export ROS2GEN_API_KEY=local ROS2_OPENCODE_MODEL=local/ros2
 opencode                       # interactive
 opencode run "Create a Python package with a talker and a listener on /chatter"
 ```
+
+For `llama.cpp`, point `ROS2GEN_API` at its `/v1` endpoint, set `ROS2GEN_MODEL` to the ID returned by `/v1/models`, and use
+`ROS2_OPENCODE_MODEL=local/inkling-2-mini` for its 294912-token profile.
 
 ## What is in the workspace
 
@@ -53,7 +71,7 @@ opencode run "Create a Python package with a talker and a listener on /chatter"
 | `tools/ros2ref` | search and show official references for the distro (6,190 documents) |
 | `tools/ros2check` | `rosdep install` + `colcon build` in `ros:<distro>-ros-base`, then start each executable for 6 s |
 | `tools/ros2exec` | run a command in that container with the workspace sourced |
-| `opencode.json` | points OpenCode at the local vLLM server |
+| `opencode.json` | configures OpenCode for the server in `ROS2GEN_API` and detected model ID |
 | `.harness/verdict.json` | written by every `ros2check`; Harness shows it in the pane header |
 
 Build containers are named `ros2ws-<distro>-<hash>` and stay running so installed dependencies are reused.

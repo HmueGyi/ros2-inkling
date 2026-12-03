@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Claude Code on the local vLLM model (no Anthropic account or usage), in a ROS 2 agent workspace.
+# Claude Code on a local OpenAI/Anthropic-compatible model server, in a ROS 2 agent workspace.
 #
 #   ros2claude new <name> [distro]      create ~/ros2_agent_ws/<name> (same workspaces as ros2agent)
 #   ros2claude <name>                   open Claude Code in that workspace and type into it
 #   ros2claude <name> "request"         run one request non-interactively and exit
 #
-# The model is whatever the server serves (inkling-ros2 or thinkingmachines/Inkling-2-Mini).
+# Set ROS2GEN_API for the OpenAI-compatible /v1 endpoint; ROS2GEN_BASE may override the Anthropic endpoint root.
 set -euo pipefail
 DSH="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 ROOT="${ROS2_AGENT_ROOT:-$HOME/ros2_agent_ws}"
-BASE="${ROS2GEN_BASE:-http://localhost:8000}"
+API="${ROS2GEN_API:-http://localhost:8000/v1}"
+BASE="${ROS2GEN_BASE:-${API%/v1}}"
 CLAUDE="${CLAUDE:-$(command -v claude || echo "$HOME/.local/bin/claude")}"
 
 case "${1:-}" in
@@ -19,16 +20,18 @@ esac
 ws="$ROOT/$1"
 [ -f "$ws/ros2.json" ] || { echo "no workspace '$1'. Create it with: ros2claude new $1 [distro]" >&2; exit 1; }
 [ -x "$CLAUDE" ] || { echo "Claude Code not found" >&2; exit 1; }
-MODEL="$(curl -s -m 5 "$BASE/v1/models" | python3 -c 'import json,sys;print(json.load(sys.stdin)["data"][0]["id"])' 2>/dev/null)" ||
-  { echo "The model server is not answering at $BASE. Start it with: ~/ros2_rag/ros2gen.sh server" >&2; exit 1; }
+MODELS="$(curl -fsS -m 5 -H "Authorization: Bearer ${ROS2GEN_API_KEY:-local}" "$API/models" 2>/dev/null)" ||
+  { echo "The model server is not answering at $API. Start it or set ROS2GEN_API to its /v1 endpoint." >&2; exit 1; }
+MODEL="${ROS2GEN_MODEL:-$(printf '%s' "$MODELS" | python3 -c 'import json,sys;print((json.load(sys.stdin).get("data") or [{}])[0].get("id", ""))' 2>/dev/null)}"
+[ -n "$MODEL" ] || { echo "No model ID found at $API/models; set ROS2GEN_MODEL explicitly." >&2; exit 1; }
 cd "$ws"
 [ -f CLAUDE.md ] || printf '@AGENTS.md\n' > CLAUDE.md          # Claude Code reads CLAUDE.md; point it at the shared instructions
 
-export ANTHROPIC_BASE_URL="$BASE" ANTHROPIC_API_KEY=local ANTHROPIC_AUTH_TOKEN=local
+export ANTHROPIC_BASE_URL="$BASE" ANTHROPIC_API_KEY="${ROS2GEN_API_KEY:-local}" ANTHROPIC_AUTH_TOKEN="${ROS2GEN_API_KEY:-local}"
 export ANTHROPIC_MODEL="$MODEL" ANTHROPIC_SMALL_FAST_MODEL="$MODEL"
 export ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL" ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL"
-# The server's real window (vLLM --max-model-len), so Claude Code compacts before overflowing it
-CTX="$(curl -s -m 5 "$BASE/v1/models" | python3 -c 'import json,sys;print(json.load(sys.stdin)["data"][0].get("max_model_len") or 65536)' 2>/dev/null || echo 65536)"
+# Use an explicit context when supplied; otherwise read common vLLM/llama.cpp model metadata.
+CTX="${ROS2GEN_CONTEXT:-$(printf '%s' "$MODELS" | python3 -c 'import json,sys; d=(json.load(sys.stdin).get("data") or [{}])[0]; print(d.get("max_model_len") or (d.get("meta") or {}).get("n_ctx") or 65536)' 2>/dev/null || echo 65536)}"
 export CLAUDE_CODE_MAX_CONTEXT_TOKENS="$CTX"
 export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_TELEMETRY=1 DISABLE_AUTOUPDATER=1
 echo "[ros2claude] Claude Code on $MODEL ($CTX-token context) in $ws (ROS 2 $(python3 -c 'import json;print(json.load(open("ros2.json"))["distro"])'))" >&2
