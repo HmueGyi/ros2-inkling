@@ -1,6 +1,6 @@
 <div align="center">
 
-# ros2-inkling
+# $\color{#00c853}{\text{ros2-inkling}}$
 
 **A local coding agent that writes, builds and tests ROS 2 packages and nodes.**
 

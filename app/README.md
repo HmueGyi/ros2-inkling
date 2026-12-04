@@ -117,8 +117,8 @@ VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkl
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 407552,
-        "maxOutputTokens": 2048
+        "maxInputTokens": 401408,
+        "maxOutputTokens": 8192
       }
     ]
   }
@@ -129,7 +129,7 @@ VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkl
 
 ### $\color{cyan}{\text{အဆင့် 5: Chat မှာရွေးပြီးစမ်းရန်}}$
 
-Server GUI မှာ လက်ရှိ run လုပ်ထားတဲ့ model နဲ့ ကိုက်ညီတဲ့ entry ကို Chat model picker မှရွေးပြီး Chat အသစ်စပါ။ Qwen3-VL-4B ကိုသုံးရန် setup guide အတိုင်း model GGUF နဲ့ `mmproj` ကို download လုပ်၊ folder တူထဲထားပြီး GUI မှာ model ရွေးကာ server ကို start လုပ်ပါ။ GUI က alias `qwen3vl-4b-instruct` နဲ့ `400K` context သတ်မှတ်ပေးပြီး native `256K` ကျော်သည့်အပိုင်းအတွက် YaRN extension သုံးသည်။ `400K` ကို ဒီစက်ပေါ်မှာ live benchmark မလုပ်ရသေးပါ; memory မလုံလောက်လျှင် context ကို `256K` သို့လျှော့ပါ။ GUI နဲ့ `chatLanguageModels.json` နှစ်ခုစလုံးမှာ context limit ကိုက်ညီစေပါ။ Server တစ်ခုတည်းမှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ loaded ဖြစ်နိုင်ပါတယ်။
+Server GUI မှာ လက်ရှိ run လုပ်ထားတဲ့ model နဲ့ ကိုက်ညီတဲ့ entry ကို Chat model picker မှရွေးပြီး Chat အသစ်စပါ။ Qwen3-VL-4B ကိုသုံးရန် setup guide အတိုင်း model GGUF နဲ့ `mmproj` ကို download လုပ်၊ folder တူထဲထားပြီး GUI မှာ model ရွေးကာ server ကို start လုပ်ပါ။ GUI က alias `qwen3vl-4b-instruct` နဲ့ `400K` context သတ်မှတ်ပေးပြီး native `256K` ကျော်သည့်အပိုင်းအတွက် YaRN extension သုံးသည်။ Qwen အတွက် `8192` output budget ချန်ထားရန် VS Code config ကို `401408` input tokens သတ်မှတ်ထားပါတယ်—ဖိုင်ပြင် tool payload အရှည်ကိုဖြတ်မသွားစေရန်။ `400K` ကို ဒီစက်ပေါ်မှာ live benchmark မလုပ်ရသေးပါ; memory မလုံလောက်လျှင် context ကို `256K` သို့လျှော့ပါ။ GUI နဲ့ `chatLanguageModels.json` နှစ်ခုစလုံးမှာ context/output limit ကိုက်ညီစေပါ။ Server တစ်ခုတည်းမှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ loaded ဖြစ်နိုင်ပါတယ်။
 
 ရိုးရိုးမေးခွန်း/နှုတ်ဆက်တာအတွက် **Ask** mode သုံးပါ; **Agent** mode က tools နဲ့ system instructions အများကြီးကို prompt ထဲထည့်လို့ စာတိုတစ်ကြောင်းအတွက်တောင် prompt prefill ကြာနိုင်ပါတယ်။ Coding task အတွက်တော့ **Agent** mode သုံးပါ။ Inkling ကိုသုံးလျှင် model ရဲ့ thinking effort ကို ရနိုင်ပါက **Low** ရွေးပါ။ Agent mode မှာ model မပေါ်လျှင် `toolCalling` ကို `true` ထားပြီး BYOK models ကို Agent Host မှာခွင့်ပြုထားကြောင်း စစ်ပါ။ ဥပမာ `ဒီ ROS 2 workspace ရဲ့ distro ကို ros2.json ကနေဖတ်ပြီး ပြောပါ` လို့စမ်းနိုင်ပါတယ်။
 
@@ -141,7 +141,7 @@ Launcher ရဲ့ **Context tokens** card က `llama-server` ရဲ့ `/slots`
 
 ဒီကိန်းဂဏန်းတွေက server slot ထဲမှာ လက်ရှိတွက်ထားတဲ့ request context ကိုပြတာပါ။ VS Code ရဲ့ chat history တစ်ခုလုံးအတွက် အမြဲတမ်းတိုးနေတဲ့ token စုစုပေါင်း မဟုတ်ပါ။ Chat အသစ်/အဟောင်းအလိုက် VS Code က server ကိုပို့တဲ့ prompt အရွယ်အစား ပြောင်းနိုင်ပါတယ်။ `/slots` မရတာ၊ သို့မဟုတ် သုံးနေတဲ့ llama.cpp build က prompt token count မပေးတာရှိရင် card မှာ token count unavailable လို့ပြပါမယ်။
 
-**Clear context** က idle server slot ရဲ့ prompt/KV context ကိုရှင်းပြီး used tokens ကို `0` ပြန်ထားပါတယ်။ `--ctx-size 131072` context limit ကို 12 GB VRAM desktop အတွက် သင့်လျော်အောင်ချိန်ထားပါတယ်။ ဒီလုပ်ဆောင်ချက်အတွက် server ကို `--slot-save-path` နဲ့ဖွင့်ထားရပါမယ်။ `--n-predict 2048` က request တစ်ခုရဲ့ generated output ကို 2048 tokens မှာကန့်သတ်ပေးပြီး unlimited generation မဖြစ်အောင် ကာကွယ်ပါတယ်။
+**Clear context** က idle server slot ရဲ့ prompt/KV context ကိုရှင်းပြီး used tokens ကို `0` ပြန်ထားပါတယ်။ Inkling အတွက် `--ctx-size 131072` နဲ့ `--n-predict 2048` သုံးသည်။ Qwen3-VL အတွက် GUI က `400K` context နဲ့ `8192` output limit သုံးပြီး README edit ကဲ့သို့ ရှည်သော file-tool payload ဖြတ်တောက်နိုင်ခြေကို လျှော့ထားပါတယ်။ ဒီလုပ်ဆောင်ချက်အတွက် server ကို `--slot-save-path` နဲ့ဖွင့်ထားရပါမယ်။
 
 Copilot ရဲ့ **Stop** က HTTP stream ကိုပိတ်လိုက်လျှင် llama.cpp က request ကို cancel လုပ်နိုင်သည်။ Stop ပြီး Launcher slot က active хэвээр байвал server-side inference မပြီးသေးတာဖြစ်ပြီး **Clear context** က active slot ရှိချိန်မှာ မလုပ်ပါ။ Server ကိုပိတ်စရာမလိုဘဲ slot idle ဖြစ်တာစောင့်ပြီးမှ clear လုပ်ပါ ([llama.cpp server API](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [VS Code Language Model API](https://code.visualstudio.com/api/references/vscode-api)).
 
