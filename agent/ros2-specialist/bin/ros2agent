@@ -3,6 +3,7 @@
 #
 #   ros2agent new <name> [distro]          create ~/ros2_agent_ws/<name> (distro: humble|jazzy|kilted|lyrical)
 #   ros2agent <name> ["request"]           open the agent in that workspace; with a request, run it once and exit
+#   ros2agent vscode <name>                 open the workspace in VS Code with the model endpoint configured
 #   ros2agent list                         list workspaces and their last check result
 #
 # The model server must be up. Set ROS2GEN_API to use an external OpenAI-compatible endpoint.
@@ -63,6 +64,15 @@ PY
     HARNESS_DSH_DIR="$DSH" sh "$DSH/toolchain/init-workspace.sh"
     printf '{\n  "distro": "%s"\n}\n' "$distro" > ros2.json
     echo "created $ws (ROS 2 $distro). Open it with: ros2agent $name" ;;
+  vscode)
+    name="${2:?usage: ros2agent vscode <name>}"
+    ws="$ROOT/$name"
+    [ -f "$ws/ros2.json" ] || { echo "no workspace '$name'. Create it with: ros2agent new $name [distro]" >&2; exit 1; }
+    VSCODE_BIN="${VSCODE:-$(command -v code || true)}"
+    [ -n "$VSCODE_BIN" ] || { echo "VS Code CLI 'code' not found. Add it to PATH or set VSCODE=/path/to/code." >&2; exit 1; }
+    [ -x "$OPENCODE" ] || { echo "OpenCode not found. Install it: curl -fsSL https://opencode.ai/install | bash" >&2; exit 1; }
+    need_server
+    exec "$VSCODE_BIN" --new-window "$ws" ;;
   *)
     ws="$ROOT/$1"
     [ -f "$ws/ros2.json" ] || { echo "no workspace '$1'. Create it with: ros2agent new $1 [distro]" >&2; exit 1; }

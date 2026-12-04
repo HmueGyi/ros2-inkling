@@ -130,6 +130,7 @@ docs/                    architecture, prompting, benchmarks, fine-tuning, resul
 | [What it can build](docs/capabilities.md) | proven, likely and out-of-scope ROS 2 work, and mistakes to review |
 | [Architecture](docs/architecture.md) | components, the agent's workflow, isolation |
 | [llama.cpp backend](docs/llama-cpp.md) | connect the agent to an existing llama.cpp server |
+| [VS Code setup](docs/vscode.md) | use the OpenCode extension with a remote llama.cpp server |
 | [Prompting](docs/prompting.md) | request template, examples, what each part buys |
 | [Benchmarks](docs/benchmarks.md) | how the benchmarks work and how the grader is validated |
 | [Fine-tuning](docs/fine-tuning.md) | training settings, Brev run, merging and serving |

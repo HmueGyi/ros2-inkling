@@ -28,6 +28,8 @@ ros2agent robot1
 
 `ros2agent` detects the served model ID and configures OpenCode for it. See [llama.cpp backend setup](../../docs/llama-cpp.md).
 
+To use the agent from VS Code, install the OpenCode extension and run `ros2agent vscode robot1` after setting `ROS2GEN_API`. See [VS Code setup](../../docs/vscode.md).
+
 For the Harness UI instead, set `ROS2GEN_API`, `ROS2GEN_MODEL`, `ROS2_MODEL_NAME`, `ROS2GEN_API_KEY`, and
 `ROS2_OPENCODE_MODEL` under `agent.env` in `harness.json`, then reinstall the kit in Harness.
 
