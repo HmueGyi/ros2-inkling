@@ -70,13 +70,15 @@ PY
     [ -f "$ws/ros2.json" ] || { echo "no workspace '$name'. Create it with: ros2agent new $name [distro]" >&2; exit 1; }
     VSCODE_BIN="${VSCODE:-$(command -v code || true)}"
     [ -n "$VSCODE_BIN" ] || { echo "VS Code CLI 'code' not found. Add it to PATH or set VSCODE=/path/to/code." >&2; exit 1; }
-    [ -x "$OPENCODE" ] || { echo "OpenCode not found. Install it: curl -fsSL https://opencode.ai/install | bash" >&2; exit 1; }
+    [ -x "$OPENCODE" ] || { echo "OpenCode not found. Install it: curl -fsSL https://opencode.ai/v2/install | bash" >&2; exit 1; }
     need_server
-    exec "$VSCODE_BIN" --new-window "$ws" ;;
+    VSCODE_ARGS=(--new-window)
+    [ -z "${ROS2_VSCODE_USER_DATA_DIR:-}" ] || VSCODE_ARGS+=("--user-data-dir=$ROS2_VSCODE_USER_DATA_DIR")
+    exec "$VSCODE_BIN" "${VSCODE_ARGS[@]}" "$ws" ;;
   *)
     ws="$ROOT/$1"
     [ -f "$ws/ros2.json" ] || { echo "no workspace '$1'. Create it with: ros2agent new $1 [distro]" >&2; exit 1; }
-    [ -x "$OPENCODE" ] || { echo "OpenCode not found. Install it: curl -fsSL https://opencode.ai/install | bash" >&2; exit 1; }
+    [ -x "$OPENCODE" ] || { echo "OpenCode not found. Install it: curl -fsSL https://opencode.ai/v2/install | bash" >&2; exit 1; }
     need_server
     cd "$ws"
     if [ -n "${2:-}" ]; then exec "$OPENCODE" run "$2"; else exec "$OPENCODE"; fi ;;

@@ -120,6 +120,7 @@ dataset/                 builds the reference index and the training sets from o
 training/                LoRA training, Brev orchestration, adapter merge
 eval/                    benchmarks: agent_bench, bench2 (behaviour), facts quiz, held-out loss, speed
 scripts/                 fetch_sources, build_data, install, lint
+app/                     laptop setup scripts (install, connect, VS Code)
 docs/                    architecture, prompting, benchmarks, fine-tuning, results
 ```
 
@@ -131,6 +132,7 @@ docs/                    architecture, prompting, benchmarks, fine-tuning, resul
 | [Architecture](docs/architecture.md) | components, the agent's workflow, isolation |
 | [llama.cpp backend](docs/llama-cpp.md) | connect the agent to an existing llama.cpp server |
 | [VS Code setup](docs/vscode.md) | use the OpenCode extension with a remote llama.cpp server |
+| [Laptop setup](app/README.md) | install dependencies and open Humble/Jazzy workspaces in VS Code |
 | [Prompting](docs/prompting.md) | request template, examples, what each part buys |
 | [Benchmarks](docs/benchmarks.md) | how the benchmarks work and how the grader is validated |
 | [Fine-tuning](docs/fine-tuning.md) | training settings, Brev run, merging and serving |

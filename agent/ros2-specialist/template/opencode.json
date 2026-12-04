@@ -13,6 +13,9 @@
         "ros2": {
           "modelID": "{env:ROS2GEN_MODEL}",
           "name": "{env:ROS2_MODEL_NAME}",
+          "body": {
+            "max_tokens": 8192
+          },
           "capabilities": {
             "tools": true,
             "reasoning": {
@@ -30,6 +33,9 @@
         "inkling-2-mini": {
           "modelID": "{env:ROS2GEN_MODEL}",
           "name": "{env:ROS2_MODEL_NAME}",
+          "body": {
+            "max_tokens": 8192
+          },
           "capabilities": {
             "tools": true,
             "reasoning": {

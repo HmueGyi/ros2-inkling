@@ -1,0 +1,2 @@
+# No third-party Python packages are required by app/.install_env.sh or app/run.sh.
+# Repo data/build scripts use the Python standard library.
