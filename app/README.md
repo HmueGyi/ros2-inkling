@@ -49,10 +49,11 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 ./llama.cpp/llama-server \
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
-  --ctx-size 294912 \
-  --n-predict 8192 \
+  --ctx-size 131072 \
+  --n-predict 2048 \
   --ubatch-size 256 \
-  -ctk q8_0 -ctv q8_0 \
+  -ctk q4_0 -ctv q4_0 \
+  -cmoe --moe-cache-mib auto \
   --parallel 1 \
   --alias inkling-2-mini \
   --host 0.0.0.0 \
@@ -106,8 +107,8 @@ VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkl
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 286720,
-        "maxOutputTokens": 8192
+        "maxInputTokens": 122880,
+        "maxOutputTokens": 2048
       }
     ]
   }
@@ -128,7 +129,7 @@ Launcher ရဲ့ **Context tokens** card က `llama-server` ရဲ့ `/slots`
 
 ဒီကိန်းဂဏန်းတွေက server slot ထဲမှာ လက်ရှိတွက်ထားတဲ့ request context ကိုပြတာပါ။ VS Code ရဲ့ chat history တစ်ခုလုံးအတွက် အမြဲတမ်းတိုးနေတဲ့ token စုစုပေါင်း မဟုတ်ပါ။ Chat အသစ်/အဟောင်းအလိုက် VS Code က server ကိုပို့တဲ့ prompt အရွယ်အစား ပြောင်းနိုင်ပါတယ်။ `/slots` မရတာ၊ သို့မဟုတ် သုံးနေတဲ့ llama.cpp build က prompt token count မပေးတာရှိရင် card မှာ token count unavailable လို့ပြပါမယ်။
 
-**Clear context** က idle server slot ရဲ့ prompt/KV context ကိုရှင်းပြီး used tokens ကို `0` ပြန်ထားပါတယ်။ `--ctx-size 294912` context limit ကိုမပြောင်းပါ။ ဒီလုပ်ဆောင်ချက်အတွက် server ကို `--slot-save-path` နဲ့ဖွင့်ထားရပါမယ်။ `--n-predict 8192` က request တစ်ခုရဲ့ generated output ကို 8192 tokens မှာကန့်သတ်ပေးပြီး unlimited generation မဖြစ်အောင် ကာကွယ်ပါတယ်။
+**Clear context** က idle server slot ရဲ့ prompt/KV context ကိုရှင်းပြီး used tokens ကို `0` ပြန်ထားပါတယ်။ `--ctx-size 131072` context limit ကို 12 GB VRAM desktop အတွက် သင့်လျော်အောင်ချိန်ထားပါတယ်။ ဒီလုပ်ဆောင်ချက်အတွက် server ကို `--slot-save-path` နဲ့ဖွင့်ထားရပါမယ်။ `--n-predict 2048` က request တစ်ခုရဲ့ generated output ကို 2048 tokens မှာကန့်သတ်ပေးပြီး unlimited generation မဖြစ်အောင် ကာကွယ်ပါတယ်။
 
 Copilot ရဲ့ **Stop** က HTTP stream ကိုပိတ်လိုက်ရင် Chat Completions request ကို cancel လုပ်ဖို့ llama.cpp ကထောက်ပံ့ပါတယ်။ ဒါပေမယ့် `/slots/{id}` မှာ active request ကိုတိုက်ရိုက် cancel လုပ်တဲ့ action မရှိပါ။ **Stop** နှိပ်ပြီးနောက် Launcher မှာ slot က active အဖြစ်ဆက်ပြနေသေးရင် `mr_robot` ရဲ့ server terminal မှာ `Ctrl+C` နှိပ်ပြီး အထက်က command နဲ့ server ကိုပြန်ဖွင့်ပါ; process အသစ်စတဲ့အခါ context usage က `0` ကနေစပါမယ် ([llama.cpp server API](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [VS Code Language Model API](https://code.visualstudio.com/api/references/vscode-api)).
 

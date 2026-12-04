@@ -14,7 +14,7 @@
           "modelID": "{env:ROS2GEN_MODEL}",
           "name": "{env:ROS2_MODEL_NAME}",
           "body": {
-            "max_tokens": 8192
+            "max_tokens": 2048
           },
           "capabilities": {
             "tools": true,
@@ -50,8 +50,8 @@
             "reasoningField": "reasoning_content"
           },
           "limit": {
-            "context": 294912,
-            "output": 8192
+            "context": 131072,
+            "output": 2048
           }
         }
       }

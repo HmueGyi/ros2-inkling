@@ -23,7 +23,7 @@ ros2agent new my_robot jazzy
 ros2agent my_robot
 ```
 
-`ros2agent` သည် `/v1/models` မှ model ID ကိုယူပြီး OpenCode ကိုလိုအပ်သော environment variable များနှင့် ဖွင့်ပေးပါသည်။ OpenCode က ထိုတန်ဖိုးများကို `opencode.json` ထဲတွင် အသုံးပြုပါသည်။ Server ID သည် `inkling-2-mini` ဖြစ်လျှင် `local/inkling-2-mini` profile ကို အလိုအလျောက်ရွေးကာ context ကို `294912` ဟု သတ်မှတ်ပါသည်။ လက်ရှိ workspace ၏ config ကို နောက်မှပြင်လိုပါက `~/ros2_agent_ws/my_robot/opencode.json` ကိုဖွင့်ပါ။
+`ros2agent` သည် `/v1/models` မှ model ID ကိုယူပြီး OpenCode ကိုလိုအပ်သော environment variable များနှင့် ဖွင့်ပေးပါသည်။ OpenCode က ထိုတန်ဖိုးများကို `opencode.json` ထဲတွင် အသုံးပြုပါသည်။ Server ID သည် `inkling-2-mini` ဖြစ်လျှင် `local/inkling-2-mini` profile ကို အလိုအလျောက်ရွေးကာ 12 GB VRAM desktop အတွက် context ကို `131072` ဟု သတ်မှတ်ပါသည်။ လက်ရှိ workspace ၏ config ကို နောက်မှပြင်လိုပါက `~/ros2_agent_ws/my_robot/opencode.json` ကိုဖွင့်ပါ။
 
 Agent ကို အခြားကွန်ပျူတာမှ run မည်ဆို `ROS2GEN_API` ကို server ၏ LAN address ဖြင့် သတ်မှတ်ပါ-
 
@@ -35,7 +35,7 @@ LAN ပေါ်တွင် server ဖွင့်ထားပါက `llama-ser
 
 အရင်က ဖန်တီးထားသော workspace တွင် template အသစ်မပါသေးပါက `agent/ros2-specialist/template/opencode.json` ကို ထို workspace ၏ `opencode.json` အဖြစ် ကူးထည့်ပြီး launcher ဖြင့် ပြန်ဖွင့်ပါ။
 
-`opencode.json` သည် model server ၏ tool-call စွမ်းရည်ကို `tools: true` ဟု သတ်မှတ်ထားသည်။ Tool call အလုပ်မလုပ်ပါက `llama.cpp` build ၏ chat template နှင့် tool-call parsing ကို စစ်ပါ။ Server က 288K context သုံးနေသော်လည်း ပိုတိုသော context ဖြင့်စမ်းလိုပါက workspace config ထဲရှိ `limit.context` ကို လျှော့နိုင်ပါသည်။
+`opencode.json` သည် model server ၏ tool-call စွမ်းရည်ကို `tools: true` ဟု သတ်မှတ်ထားသည်။ Tool call အလုပ်မလုပ်ပါက `llama.cpp` build ၏ chat template နှင့် tool-call parsing ကို စစ်ပါ။ 12 GB VRAM desktop အတွက် `128K` context ကတည်ငြိမ်မြန်ဆန်သည့် စတင်ဖွင့်ရမည့်တန်ဖိုးဖြစ်သည်။
 
 ## $\color{red}{\text{One-Shot Generator ဖြင့် အသုံးပြုရန်}}$
 
@@ -50,7 +50,7 @@ ROS2GEN_MODEL=inkling-2-mini \
 
 ## $\color{red}{\text{vLLM နှင့် Claude Code}}$
 
-`ROS2GEN_BACKEND` ကို မသတ်မှတ်လျှင် `vLLM` default သည် မပြောင်းလဲပါ။ `ros2claude` အတွက်လည်း OpenAI-compatible endpoint ကို `ROS2GEN_API` ဖြင့် သတ်မှတ်ပါ။ Server model metadata မှ context ကို မရနိုင်ပါက `ROS2GEN_CONTEXT=294912` ဖြင့် Claude Code context limit ကို သတ်မှတ်နိုင်ပါသည်။
+`ROS2GEN_BACKEND` ကို မသတ်မှတ်လျှင် `vLLM` default သည် မပြောင်းလဲပါ။ `ros2claude` အတွက်လည်း OpenAI-compatible endpoint ကို `ROS2GEN_API` ဖြင့် သတ်မှတ်ပါ။ Server model metadata မှ context ကို မရနိုင်ပါက `ROS2GEN_CONTEXT=131072` ဖြင့် Claude Code context limit ကို သတ်မှတ်နိုင်ပါသည်။
 
 References:
 - `agent/ros2-specialist/bin/ros2agent`
