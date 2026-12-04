@@ -110,6 +110,15 @@ VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkl
         "vision": true,
         "maxInputTokens": 122880,
         "maxOutputTokens": 2048
+      },
+      {
+        "id": "qwen2.5-coder-3b-instruct",
+        "name": "Qwen2.5 Coder 3B",
+        "url": "http://192.168.1.34:8081/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "maxInputTokens": 32768,
+        "maxOutputTokens": 2048
       }
     ]
   }
@@ -120,9 +129,11 @@ VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkl
 
 ### $\color{cyan}{\text{အဆင့် 5: Chat မှာရွေးပြီးစမ်းရန်}}$
 
-Chat ရဲ့ model picker မှ **Inkling 2 Mini** ကိုရွေးပြီး Chat အသစ်စပါ။ ရိုးရိုးမေးခွန်း/နှုတ်ဆက်တာအတွက် **Ask** mode သုံးပါ; **Agent** mode က tools နဲ့ system instructions အများကြီးကို prompt ထဲထည့်လို့ စာတိုတစ်ကြောင်းအတွက်တောင် prompt prefill ကြာနိုင်ပါတယ်။ Coding task အတွက်တော့ **Agent** mode သုံးပါ။ Model ရဲ့ thinking effort ကို ရနိုင်လျှင် **Low** ရွေးပါ။ Agent mode မှာ model မပေါ်လျှင် `toolCalling` ကို `true` ထားပြီး BYOK models ကို Agent Host မှာခွင့်ပြုထားကြောင်း စစ်ပါ။ ဥပမာ `ဒီ ROS 2 workspace ရဲ့ distro ကို ros2.json ကနေဖတ်ပြီး ပြောပါ` လို့စမ်းနိုင်ပါတယ်။
+Server GUI မှာ လက်ရှိ run လုပ်ထားတဲ့ model နဲ့ ကိုက်ညီတဲ့ entry ကို Chat model picker မှရွေးပြီး Chat အသစ်စပါ။ Qwen2.5-Coder-3B ကိုသုံးရန် setup guide အတိုင်း GGUF ကို download လုပ်၊ GUI dropdown မှာရွေးပြီး server ကို start လုပ်ပါ။ GUI က Qwen အတွက် alias `qwen2.5-coder-3b-instruct` နဲ့ context `32K` သတ်မှတ်ပေးသည်။ Server တစ်ခုတည်းမှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ loaded ဖြစ်နိုင်သောကြောင့် model picker entry ကို server မှာလက်ရှိရွေးထားသော model နဲ့တူအောင် ရွေးပါ။ Qwen entry က text-only ဖြစ်ပြီး vision မပံ့ပိုးပါ။
 
-အဖြေမလာလျှင် model picker မှာ **Inkling 2 Mini** ရွေးထားသလား၊ `mr_robot` ရဲ့ server run နေသလား ပြန်စစ်ပါ။ အခြား Copilot model နဲ့ chat ဆက်ရနေခြင်းက llama.cpp ချိတ်ထားကြောင်း မသက်သေပြပါ။ ဒီ setup က သီးခြား terminal chat extension မသုံးပါ။
+ရိုးရိုးမေးခွန်း/နှုတ်ဆက်တာအတွက် **Ask** mode သုံးပါ; **Agent** mode က tools နဲ့ system instructions အများကြီးကို prompt ထဲထည့်လို့ စာတိုတစ်ကြောင်းအတွက်တောင် prompt prefill ကြာနိုင်ပါတယ်။ Coding task အတွက်တော့ **Agent** mode သုံးပါ။ Inkling ကိုသုံးလျှင် model ရဲ့ thinking effort ကို ရနိုင်ပါက **Low** ရွေးပါ။ Agent mode မှာ model မပေါ်လျှင် `toolCalling` ကို `true` ထားပြီး BYOK models ကို Agent Host မှာခွင့်ပြုထားကြောင်း စစ်ပါ။ ဥပမာ `ဒီ ROS 2 workspace ရဲ့ distro ကို ros2.json ကနေဖတ်ပြီး ပြောပါ` လို့စမ်းနိုင်ပါတယ်။
+
+အဖြေမလာလျှင် Chat model picker ရွေးချယ်မှုက server GUI မှာ run နေသော model နဲ့ကိုက်ညီသလား၊ `mr_robot` ရဲ့ server run နေသလား ပြန်စစ်ပါ။ အခြား Copilot model နဲ့ chat ဆက်ရနေခြင်းက llama.cpp ချိတ်ထားကြောင်း မသက်သေပြပါ။ ဒီ setup က သီးခြား terminal chat extension မသုံးပါ။
 
 ## $\color{red}{\text{Launcher ထဲ token usage ကြည့်ရန်}}$
 
