@@ -51,7 +51,7 @@ class InklingLauncher(tk.Tk):
         self.workspace_path = ""
         self.token_poll_busy = False
         self.context_clear_pending = False
-        self.last_token_snapshot: tuple[int, int, int] | None = None
+        self.last_token_snapshot: tuple[int, int, int, int, int] | None = None
         self.status_text = tk.StringVar(value="Checking llama-server…")
         self.status_color = COLORS["muted"]
         self.server_detail = tk.StringVar(value=API)
@@ -219,6 +219,8 @@ class InklingLauncher(tk.Tk):
 
             used = 0
             capacity = 0
+            prompt_total = 0
+            decoded_total = 0
             for slot in active:
                 prompt_tokens = slot.get("n_prompt_tokens")
                 next_token = slot.get("next_token") or {}
@@ -234,10 +236,12 @@ class InklingLauncher(tk.Tk):
                     raise ValueError("This llama.cpp build does not expose prompt token counts")
                 if not isinstance(context, (int, float)):
                     raise ValueError("llama-server did not report the context limit")
-                used += max(0, int(prompt_tokens) + int(decoded))
+                prompt_total += max(0, int(prompt_tokens))
+                decoded_total += max(0, int(decoded))
                 capacity += int(context)
+            used = prompt_total + decoded_total
             remaining = max(0, capacity - used)
-            self.events.put(("tokens", ("active", (used, remaining, capacity, len(active)))))
+            self.events.put(("tokens", ("active", (used, remaining, capacity, len(active), prompt_total, decoded_total))))
         except (urllib.error.URLError, TimeoutError, ValueError, OSError, TypeError) as error:
             self.events.put(("tokens", ("error", str(error))))
         finally:
@@ -263,7 +267,7 @@ class InklingLauncher(tk.Tk):
             if not isinstance(slots, list) or not slots:
                 raise ValueError("llama-server returned no slots")
             if any(isinstance(slot, dict) and slot.get("is_processing") for slot in slots):
-                self.events.put(("context_cleared", (False, "Inference is still running. Stop llama-server on mr_robot with Ctrl+C, then restart it; context will start at 0.")))
+                self.events.put(("context_cleared", (False, "Inference is still active on the server. Wait for the slot to become idle after stopping the chat request, then retry.")))
                 return
 
             capacity = 0
@@ -359,15 +363,21 @@ class InklingLauncher(tk.Tk):
             elif kind == "tokens":
                 state, data = payload  # type: ignore[misc]
                 if state == "active":
-                    used, remaining, capacity, active_slots = data
-                    self.last_token_snapshot = (used, remaining, capacity)
+                    used, remaining, capacity, active_slots, prompt_tokens, decoded_tokens = data
+                    self.last_token_snapshot = (used, remaining, capacity, prompt_tokens, decoded_tokens)
                     self._show_token_counts(used, remaining, capacity)
-                    self.token_detail.set(f"Live llama.cpp slot · {used:,} / {capacity:,} tokens · {active_slots} active. Stop inference with Ctrl+C in mr_robot's server terminal.")
+                    self.token_detail.set(
+                        f"Live slot · prompt {prompt_tokens:,} + generated {decoded_tokens:,} = "
+                        f"{used:,} / {capacity:,} tokens · {active_slots} active."
+                    )
                 elif state == "idle":
                     if self.last_token_snapshot:
-                        used, remaining, capacity = self.last_token_snapshot
+                        used, remaining, capacity, prompt_tokens, decoded_tokens = self.last_token_snapshot
                         self._show_token_counts(used, remaining, capacity)
-                        self.token_detail.set(f"Idle · last sample: {used:,} / {capacity:,} tokens")
+                        self.token_detail.set(
+                            f"Idle · last sample: prompt {prompt_tokens:,} + generated {decoded_tokens:,} = "
+                            f"{used:,} / {capacity:,} tokens"
+                        )
                     else:
                         self.token_used.set("—")
                         self.token_remaining.set("—")
@@ -376,7 +386,7 @@ class InklingLauncher(tk.Tk):
                 else:
                     message = str(data)
                     if self.last_token_snapshot:
-                        used, remaining, capacity = self.last_token_snapshot
+                        used, remaining, capacity, _, _ = self.last_token_snapshot
                         self._show_token_counts(used, remaining, capacity)
                     self.token_detail.set(f"Token counts unavailable · {message}")
             elif kind == "context_cleared":
@@ -385,7 +395,7 @@ class InklingLauncher(tk.Tk):
                 self.clear_context_button.configure(state="normal")
                 if ok:
                     capacity = int(detail)
-                    self.last_token_snapshot = (0, capacity, capacity)
+                    self.last_token_snapshot = (0, capacity, capacity, 0, 0)
                     self._show_token_counts(0, capacity, capacity)
                     self.token_detail.set(f"Context cleared · 0 / {capacity:,} tokens · limit unchanged")
                 else:

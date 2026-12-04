@@ -14,7 +14,8 @@
           "modelID": "{env:ROS2GEN_MODEL}",
           "name": "{env:ROS2_MODEL_NAME}",
           "body": {
-            "max_tokens": 2048
+            "max_tokens": 2048,
+            "reasoning_effort": "low"
           },
           "capabilities": {
             "tools": true,
@@ -27,14 +28,15 @@
           },
           "limit": {
             "context": 65536,
-            "output": 8192
+            "output": 2048
           }
         },
         "inkling-2-mini": {
           "modelID": "{env:ROS2GEN_MODEL}",
           "name": "{env:ROS2_MODEL_NAME}",
           "body": {
-            "max_tokens": 8192
+            "max_tokens": 2048,
+            "reasoning_effort": "low"
           },
           "capabilities": {
             "tools": true,

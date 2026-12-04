@@ -51,6 +51,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
   --ctx-size 131072 \
   --n-predict 2048 \
+  --reasoning-effort low \
   --ubatch-size 256 \
   -ctk q4_0 -ctv q4_0 \
   -cmoe --moe-cache-mib auto \
@@ -115,23 +116,23 @@ VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkl
 ]
 ```
 
-`local` ကို actual API key သတ်မှတ်ထားပါက အဲဒီ key နဲ့အစားထိုးပါ။ ပြီးလျှင် file ကို save လုပ်ပါ။ Model မပေါ်သေးရင် VS Code ကို **Developer: Reload Window** လုပ်ပါ။
+`local` ကို actual API key သတ်မှတ်ထားပါက အဲဒီ key နဲ့အစားထိုးပါ။ ပြီးလျှင် file ကို save လုပ်ပါ။ အရင်က ထည့်ထားတဲ့ model ရှိပြီး model picker မှာ `295K` ပြနေသေးလျှင် အဟောင်း entry ကို `maxInputTokens: 122880`၊ `maxOutputTokens: 2048` ဖြင့် update လုပ်ပြီး VS Code မှာ **Developer: Reload Window** လုပ်ပါ။
 
 ### $\color{cyan}{\text{အဆင့် 5: Chat မှာရွေးပြီးစမ်းရန်}}$
 
-Chat ရဲ့ model picker မှ **Inkling 2 Mini** ကိုရွေးပြီး Chat အသစ်စပါ။ Agent mode မှာ model မပေါ်လျှင် `toolCalling` ကို `true` ထားပြီး BYOK models ကို Agent Host မှာခွင့်ပြုထားကြောင်း စစ်ပါ။ ဥပမာ `ဒီ ROS 2 workspace ရဲ့ distro ကို ros2.json ကနေဖတ်ပြီး ပြောပါ` လို့စမ်းနိုင်ပါတယ်။
+Chat ရဲ့ model picker မှ **Inkling 2 Mini** ကိုရွေးပြီး Chat အသစ်စပါ။ ရိုးရိုးမေးခွန်း/နှုတ်ဆက်တာအတွက် **Ask** mode သုံးပါ; **Agent** mode က tools နဲ့ system instructions အများကြီးကို prompt ထဲထည့်လို့ စာတိုတစ်ကြောင်းအတွက်တောင် prompt prefill ကြာနိုင်ပါတယ်။ Coding task အတွက်တော့ **Agent** mode သုံးပါ။ Model ရဲ့ thinking effort ကို ရနိုင်လျှင် **Low** ရွေးပါ။ Agent mode မှာ model မပေါ်လျှင် `toolCalling` ကို `true` ထားပြီး BYOK models ကို Agent Host မှာခွင့်ပြုထားကြောင်း စစ်ပါ။ ဥပမာ `ဒီ ROS 2 workspace ရဲ့ distro ကို ros2.json ကနေဖတ်ပြီး ပြောပါ` လို့စမ်းနိုင်ပါတယ်။
 
 အဖြေမလာလျှင် model picker မှာ **Inkling 2 Mini** ရွေးထားသလား၊ `mr_robot` ရဲ့ server run နေသလား ပြန်စစ်ပါ။ အခြား Copilot model နဲ့ chat ဆက်ရနေခြင်းက llama.cpp ချိတ်ထားကြောင်း မသက်သေပြပါ။ ဒီ setup က သီးခြား terminal chat extension မသုံးပါ။
 
 ## $\color{red}{\text{Launcher ထဲ token usage ကြည့်ရန်}}$
 
-Launcher ရဲ့ **Context tokens** card က `llama-server` ရဲ့ `/slots` endpoint ကို ၁.၂ စက္ကန့်ခြား poll လုပ်ပြီး လက်ရှိ active request ကို `10K / 200K` (သုံးပြီး / context limit) နဲ့ ကျန်တာ `190K` ပုံစံပြပါတယ်။ အောက်စာကြောင်းမှာ exact token အရေအတွက်ကိုပါပြပါတယ်။ Request ပြီးသွားလျှင် နောက်ဆုံးဖတ်မိထားတဲ့တန်ဖိုးကို ပြပါမယ်။
+Launcher ရဲ့ **Context tokens** card က `llama-server` ရဲ့ `/slots` endpoint ကို ၁.၂ စက္ကန့်ခြား poll လုပ်ပြီး လက်ရှိ active request ကို `10K / 128K` (prompt + generated / context limit) နဲ့ ကျန်တာ `118K` ပုံစံပြပါတယ်။ အောက်စာကြောင်းမှာ prompt နဲ့ generated token အရေအတွက်ကို သီးခြားပြပါတယ်။ Prompt အရေအတွက်တက်နေပြီး generated `0` ဖြစ်နေရင် model က prompt ကိုအရင်ဖတ်တွက်နေဆဲဖြစ်ပြီး output token မထုတ်သေးတာပါ။ Request ပြီးသွားလျှင် နောက်ဆုံးဖတ်မိထားတဲ့တန်ဖိုးကို ပြပါမယ်။
 
 ဒီကိန်းဂဏန်းတွေက server slot ထဲမှာ လက်ရှိတွက်ထားတဲ့ request context ကိုပြတာပါ။ VS Code ရဲ့ chat history တစ်ခုလုံးအတွက် အမြဲတမ်းတိုးနေတဲ့ token စုစုပေါင်း မဟုတ်ပါ။ Chat အသစ်/အဟောင်းအလိုက် VS Code က server ကိုပို့တဲ့ prompt အရွယ်အစား ပြောင်းနိုင်ပါတယ်။ `/slots` မရတာ၊ သို့မဟုတ် သုံးနေတဲ့ llama.cpp build က prompt token count မပေးတာရှိရင် card မှာ token count unavailable လို့ပြပါမယ်။
 
 **Clear context** က idle server slot ရဲ့ prompt/KV context ကိုရှင်းပြီး used tokens ကို `0` ပြန်ထားပါတယ်။ `--ctx-size 131072` context limit ကို 12 GB VRAM desktop အတွက် သင့်လျော်အောင်ချိန်ထားပါတယ်။ ဒီလုပ်ဆောင်ချက်အတွက် server ကို `--slot-save-path` နဲ့ဖွင့်ထားရပါမယ်။ `--n-predict 2048` က request တစ်ခုရဲ့ generated output ကို 2048 tokens မှာကန့်သတ်ပေးပြီး unlimited generation မဖြစ်အောင် ကာကွယ်ပါတယ်။
 
-Copilot ရဲ့ **Stop** က HTTP stream ကိုပိတ်လိုက်ရင် Chat Completions request ကို cancel လုပ်ဖို့ llama.cpp ကထောက်ပံ့ပါတယ်။ ဒါပေမယ့် `/slots/{id}` မှာ active request ကိုတိုက်ရိုက် cancel လုပ်တဲ့ action မရှိပါ။ **Stop** နှိပ်ပြီးနောက် Launcher မှာ slot က active အဖြစ်ဆက်ပြနေသေးရင် `mr_robot` ရဲ့ server terminal မှာ `Ctrl+C` နှိပ်ပြီး အထက်က command နဲ့ server ကိုပြန်ဖွင့်ပါ; process အသစ်စတဲ့အခါ context usage က `0` ကနေစပါမယ် ([llama.cpp server API](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [VS Code Language Model API](https://code.visualstudio.com/api/references/vscode-api)).
+Copilot ရဲ့ **Stop** က HTTP stream ကိုပိတ်လိုက်လျှင် llama.cpp က request ကို cancel လုပ်နိုင်သည်။ Stop ပြီး Launcher slot က active хэвээр байвал server-side inference မပြီးသေးတာဖြစ်ပြီး **Clear context** က active slot ရှိချိန်မှာ မလုပ်ပါ။ Server ကိုပိတ်စရာမလိုဘဲ slot idle ဖြစ်တာစောင့်ပြီးမှ clear လုပ်ပါ ([llama.cpp server API](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [VS Code Language Model API](https://code.visualstudio.com/api/references/vscode-api)).
 
 VS Code ရဲ့ chat အဟောင်းကို ဆက်သုံးရင် နောက် request မှာ chat history ကိုပြန်ပို့နိုင်လို့ token ပြန်တက်ပါမယ်; သုညကနေ chat စဖို့ VS Code မှာ **New Chat** ကိုလည်းဖွင့်ပါ။
 
