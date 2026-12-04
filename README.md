@@ -14,137 +14,80 @@
 
 </div>
 
-You describe a package; the agent looks up official examples for your ROS 2 distro, writes the package, builds it in
-that distro's Docker image, starts every node and launch file, tests the behaviour and fixes it until it works.
-The model runs locally with [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), using vLLM by default or an OpenAI-compatible server such as `llama.cpp`.
+`ros2-inkling` is a coding agent for creating and validating ROS 2 packages. Describe the node or package you need, and the agent uses references for the target ROS 2 distribution to write the code, build it, run it, and inspect the result. It can revise the package when a build or runtime check fails.
 
-```console
-$ ros2agent new battery jazzy
-$ ros2agent battery "ROS 2 Jazzy, C++ package battery_monitor: subscribe to sensor_msgs/msg/BatteryState on
-  /battery, publish std_msgs/msg/Bool on /battery_low (true below 20%) at 1 Hz. Prove it works."
-... (illustrative output)
-PASS (ROS 2 jazzy): 1 package(s) built and started
-  battery_monitor monitor: running
-```
+The project includes a reference index built from official ROS 2 packages, examples, tutorials, and selected robotics projects. Its workspace tools provide reference search, Docker-based builds, node startup checks, launch-file checks, and commands for inspecting ROS topics and services.
 
-[![Demo: the agent writing a ROS 2 package on the local model](docs/media/demo-battery-monitor.jpg)](https://kabilankb.github.io/ros2-inkling/#demo)
-<sub>Demo (42 s): OpenCode on the local fine-tuned Inkling 2 Mini writing a `battery_monitor` package. Click to watch on the project page.</sub>
+Inkling 2 Mini is the coding model used in this setup. The agent can use vLLM or another OpenAI-compatible model server, including `llama.cpp`.
 
-## Highlights
+## $\color{red}{\text{How it works}}$
 
-- **Four distros**: Humble, Jazzy, Kilted and Lyrical, each with its own references and build image.
-- **Grounded**: searches 6,190 official packages, files and tutorials (ros2 examples and demos, ROS 2 docs, Nav2,
-  MoveIt 2, ros2_control) instead of relying on memory.
-- **Self-checking**: `ros2check` builds with colcon, requires every package to be visible to ROS, starts every node and
-  loads every launch file; the agent then tests behaviour before it finishes.
-- **Your choice of agent**: OpenCode (`ros2agent`) or Claude Code (`ros2claude`), both on the local model. No cloud
-  account needed.
-- **Fine-tuning included**: LoRA training (1-2 GPUs or a rented Brev instance), adapter merge, Hugging Face upload.
-- **Measured**: a 20-task benchmark with hidden behaviour checks, validated against reference solutions.
+1. Create a workspace for a ROS 2 distribution such as Humble or Jazzy.
+2. Ask the agent to implement a package or make a change in the workspace.
+3. The agent searches the local reference index for distro-specific APIs and examples.
+4. It writes package files under `src/` and builds them in the matching ROS Docker image.
+5. It starts package executables, loads launch files, and uses ROS commands to check behavior.
+6. If a check fails, it can inspect the output, update the code, and run the checks again.
 
-## Results
+The workspace records its target distribution in `ros2.json`. Build and runtime commands are provided in `tools/`, so ROS 2 does not need to be installed directly on the laptop.
 
-20 tasks with hidden behaviour checks (`eval/bench2`), OpenCode agent, one run per task:
+## $\color{red}{\text{What you can ask it to do}}$
 
-| Model | Builds | Starts | **Behaves correctly** | Speed (1 request) |
-|---|---|---|---|---|
-| Inkling 2 Mini (base) | 19 / 20 | 19 / 20 | **18 / 20** | 47 tok/s |
-| Inkling 2 Mini + ROS 2 LoRA | 19 / 20 | 19 / 20 | **15 / 20** | 55 tok/s |
+For example, ask it to:
 
-Fine-tuned model with the updated agent instructions, and Claude Code as the agent: in progress.
-Full tables, failure analysis and the earlier benchmarks: [docs/results.md](docs/results.md).
+- Create a Python or C++ ROS 2 package, node, or launch file.
+- Subscribe to a sensor topic, publish messages, or provide a service or action.
+- Add parameters, lifecycle behavior, diagnostics, or launch-time configuration.
+- Fix a package that fails to build or a node that fails to start.
+- Inspect running topics, services, or node output while checking a change.
 
-## Hardware
+Be explicit about the target distribution, message types, topic names, rates, and expected behavior. See [request examples](docs/prompting.md) and [tested capabilities](docs/capabilities.md) for guidance.
 
-<p align="center"><img src="https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/desktops/dell-pro-max/fcm1253/media-gallery/desktop-dell-pro-max-fcm1253-micro-bk-gallery-1.psd?fmt=png-alpha&pscan=auto&scl=1&wid=1200&hei=606&qlt=100,0&resMode=sharp2&size=1200,606" alt="Dell Pro Max with GB10" width="520"><br>
-<sub>Dell Pro Max with GB10. Image: Dell Technologies.</sub></p>
+## $\color{red}{\text{Machine roles}}$
 
-Everything in this repository was developed and measured on a **Dell Pro Max with GB10**, a desktop built on the
-NVIDIA GB10 Grace Blackwell superchip (the NVIDIA DGX Spark platform). The model server, the agent, the Docker build
-containers and the benchmarks all run on this one machine.
+In the laptop setup described here, each machine has a separate job:
 
-| | Measured on this machine |
+| Machine | Role |
 |---|---|
-| GPU | NVIDIA GB10 (Blackwell), NVFP4 and MXFP8 support |
-| Memory | 128 GB unified CPU/GPU memory (121 GiB usable) |
-| CPU architecture | Arm64 (aarch64) |
-| Storage | 4 TB NVMe (3.6 TiB) |
-| OS | Ubuntu 24.04, Docker with the NVIDIA container runtime |
-| Inkling 2 Mini on vLLM | about 20 GB of weights; 47 tok/s (base) and 55 tok/s (fine-tuned) for one request, 108-130 tok/s for four |
-| LoRA training (bf16, 53 GB) | fits in memory; about 70-125 training tokens/s (the full run used 2x RTX PRO 6000 on Brev instead) |
+| `mr_robot` (`192.168.1.34`) | Runs the Inkling GGUF model through `llama-server` on port `8081`. |
+| Laptop | Runs VS Code Chat, holds the ROS workspace, and builds and checks packages in Docker. |
 
-Running the model server and a 53 GB training job at the same time exhausted memory and restarted the machine once:
-run one heavy GPU job at a time.
+The model server and workspace are separate. Chat requests travel over the LAN to `mr_robot`; ROS package builds and runtime checks happen in Docker on the laptop.
 
-## Quick start
+## $\color{red}{\text{Local server setup and VS Code Chat}}$
 
-Requirements: an NVIDIA GPU machine with Docker and the NVIDIA container runtime (tested on a Dell Pro Max with GB10; Inkling
-2 Mini needs about 20 GB, 32 GB or more recommended), Python 3.10+, git, and
-[OpenCode](https://opencode.ai) and/or Claude Code.
+For step-by-step instructions to prepare the laptop, connect the local `llama.cpp` server on `mr_robot`, configure Inkling in VS Code Chat, and open Humble/Jazzy workspaces, see the [local server setup guide](app/README.md).
+
+## $\color{red}{\text{VS Code Chat with Inkling}}$
+
+After the setup, start `llama-server` on `mr_robot`, then open the Tkinter launcher:
 
 ```bash
-git clone https://github.com/kabilankb/ros2-inkling && cd ros2-inkling
-make data                         # clone the sources (~5.5 GB), build the reference index
-make install                      # or: make install HOST=user@gpu-host
-
-# on the GPU machine
-hf download thinkingmachines/Inkling-2-Mini --local-dir ~/inkling-ft/model
-for d in humble jazzy kilted lyrical; do docker pull ros:$d-ros-base; done
-~/ros2_rag/ros2gen.sh server base
+./run.sh humble
+# Or use Jazzy:
+./run.sh jazzy
 ```
 
-To connect an already-running `llama.cpp` server instead, see [llama.cpp backend setup](docs/llama-cpp.md).
+In VS Code Chat, select **Inkling 2 Mini** from the model picker. No separate OpenCode chat extension is required. For the one-time model configuration and troubleshooting steps, follow [`app/README.md`](app/README.md).
 
-## Usage
+The launcher provides **Start Humble Workspace** and **Start Jazzy Workspace** buttons. It checks the server and prepares the selected workspace without opening a VS Code window. Copy the workspace path from the launcher and open it in the VS Code window you already use for Chat.
 
-```bash
-ros2agent new my_robot jazzy      # workspace in ~/ros2_agent_ws/my_robot
-ros2agent my_robot                # chat with the OpenCode agent
-ros2claude my_robot               # or Claude Code on the same local model
-ros2agent my_robot "<request>"    # one request, non-interactive
+## $\color{red}{\text{Workspace tools}}$
 
-cd ~/ros2_agent_ws/my_robot
-./tools/ros2check                                   # build, start nodes, load launch files
-./tools/ros2exec --timeout 60 "ros2 run <pkg> <exe>"
-./tools/ros2exec "ros2 topic echo --once /chatter"
-```
+After opening a generated ROS workspace, the agent can use:
 
-How to write requests that work: [docs/prompting.md](docs/prompting.md).
-
-## Repository layout
-
-```
-agent/ros2-specialist/   workspace kit: AGENTS.md, skill, tools (ros2ref, ros2check, ros2exec), ros2agent, ros2claude
-rag/                     model-server control (ros2gen.sh) and the one-shot generate-build-fix tool (ros2gen.py)
-dataset/                 builds the reference index and the training sets from official sources
-training/                LoRA training, Brev orchestration, adapter merge
-eval/                    benchmarks: agent_bench, bench2 (behaviour), facts quiz, held-out loss, speed
-scripts/                 fetch_sources, build_data, install, lint
-app/                     laptop setup scripts (install, connect, VS Code)
-docs/                    architecture, prompting, benchmarks, fine-tuning, results
-```
-
-## Documentation
-
-| Page | Contents |
+| Tool | Purpose |
 |---|---|
-| [What it can build](docs/capabilities.md) | proven, likely and out-of-scope ROS 2 work, and mistakes to review |
-| [Architecture](docs/architecture.md) | components, the agent's workflow, isolation |
-| [llama.cpp backend](docs/llama-cpp.md) | connect the agent to an existing llama.cpp server |
-| [VS Code setup](docs/vscode.md) | use the OpenCode extension with a remote llama.cpp server |
-| [Laptop setup](app/README.md) | install dependencies and open Humble/Jazzy workspaces in VS Code |
-| [Prompting](docs/prompting.md) | request template, examples, what each part buys |
-| [Benchmarks](docs/benchmarks.md) | how the benchmarks work and how the grader is validated |
-| [Fine-tuning](docs/fine-tuning.md) | training settings, Brev run, merging and serving |
-| [Results](docs/results.md) | every measured number, task by task |
+| `./tools/ros2ref search "<keywords>"` | Search the local references for the workspace's ROS 2 distribution. |
+| `./tools/ros2ref show <id>` | Read a selected package, example, or tutorial. |
+| `./tools/ros2check` | Build packages, start executables, and load launch files in Docker. |
+| `./tools/ros2exec "<command>"` | Run ROS commands in the workspace's container environment. |
 
-## Contributing
+These checks help catch build and startup errors. Review behavior that depends on real hardware, timing, or sensors on the target robot.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Requests the agent gets wrong are especially useful: open a
-"Package the agent gets wrong" issue.
+## $\color{red}{\text{Project documentation}}$
 
-## License
-
-Code: [Apache License 2.0](LICENSE). The reference index and training data are generated from ros2/examples,
-ros2/demos, ros2_documentation, Nav2, MoveIt 2 and ros2_control, which are under Apache 2.0, BSD, LGPL (Nav2) and
-CC-BY 4.0 (documentation); generated files keep those terms. Inkling 2 Mini is Apache 2.0.
+- [Local server and laptop setup](app/README.md)
+- [VS Code Chat details](docs/vscode.md)
+- [llama.cpp backend](docs/llama-cpp.md)
+- [Project documentation index](docs/README.md)

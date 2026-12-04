@@ -1,101 +1,162 @@
-# $\color{#00c853}{\text{Inkling Thinker Setup}}$
+# $\color{#00c853}{\text{Laptop မှ VS Code Chat သုံးရန်}}$
 
-ဒီ folder က laptop မှာ repo ကို install လုပ်၊ `mr_robot` ပေါ်က `llama.cpp` server ကိုစစ်၊ ROS 2 Humble/Jazzy workspace ကို VS Code မှာဖွင့်ဖို့ Bash scripts ပေးထားပါတယ်။ Chat ကို VS Code ရဲ့ OpenCode extension ထဲမှာပဲလုပ်ပါတယ်။ Streamlit၊ browser UI၊ Python virtual environment မလိုပါ။
+ဒီ setup က laptop ပေါ်မှာ ROS 2 workspace ကိုဖွင့်ပြီး VS Code ရဲ့ built-in Chat မှတစ်ဆင့် `mr_robot` ရှိ `llama.cpp` server ကို သုံးစေပါတယ်။ သီးခြား OpenCode VS Code extension, OpenCode CLI, Streamlit, Python virtual environment မလိုပါ။
 
 ## $\color{red}{\text{စက်တာဝန်ခွဲခြားပုံ}}$
 
-- `mr_robot` (`192.168.1.34`) — သင်ပေးထားတဲ့ `llama-server` command နဲ့ model inference ကို run ပါ။
-- Laptop — ဒီ repo၊ OpenCode CLI၊ VS Code extension၊ Docker နဲ့ ROS package build/check ကို run ပါ။
-- VS Code OpenCode chat — request ပို့ပြီး workspace ဖိုင်တွေကိုပြင်ပါ။ Package build ကို workspace ရဲ့ `tools/ros2check` က laptop Docker ထဲက `ros:humble-ros-base` သို့မဟုတ် `ros:jazzy-ros-base` နဲ့လုပ်ပါတယ်။
+- `mr_robot` (`192.168.1.34`) — Inkling model နဲ့ `llama-server` ကို run ပါ။
+- Laptop — ဒီ repo၊ Docker နဲ့ ROS 2 Humble/Jazzy workspace ကို run ပါ။
+- VS Code Chat — **Inkling 2 Mini** Custom Endpoint ကိုရွေးပြီး chat/agent request ပို့ပါ။
 
 ## $\color{red}{\text{လိုအပ်သော dependency များ}}$
 
-| Dependency | အကြောင်းရင်း |
+| Dependency | အသုံးပြုရသည့်နေရာ |
 |---|---|
-| Ubuntu 22.04 (Jammy) | ROS 2 Humble container နှင့်ကိုက်ညီသော laptop host |
-| Ubuntu 24.04 (Noble) | ROS 2 Jazzy အတွက်အကြံပြု host; Jazzy container ကို Ubuntu 22.04 က Docker ဖြင့်လည်း run နိုင်သည် |
-| Python 3.10+ | repo build/install scripts အတွက်; ROS runtime ကို container ထဲမှာပဲ run ပါသည် |
-| `make`, `git`, `curl`, `ca-certificates` | repo data/install၊ OpenCode CLI နဲ့ server ချိတ်ခြင်း |
-| Docker Engine/CLI နှင့် လက်ရှိ user အတွက် Docker access | Humble/Jazzy ROS build container များ |
-| VS Code နှင့် `code` CLI | OpenCode extension install/ဖွင့်ရန် |
-| OpenCode v2 CLI | VS Code extension ရဲ့ local agent/runtime |
-| Network | repository index မရှိသေးချိန် ROS upstream repos clone၊ extensions/containers download၊ `mr_robot` API သုံးရန် |
+| Ubuntu 22.04 သို့မဟုတ် 24.04 | laptop host |
+| Python 3.10+, `python3-tk`, `make`, `git`, `curl` | launcher, repo setup နဲ့ data index |
+| Docker Engine နဲ့ Docker access | ROS 2 Humble/Jazzy build/check |
+| VS Code desktop app | workspace ကိုဖွင့်ပြီး built-in Chat သုံးရန် |
+| LAN ချိတ်ဆက်မှု | `mr_robot:8081` ရှိ `llama-server` ကိုရောက်ရန် |
 
-`app/requirements.txt` ထဲမှာ third-party Python package မပါပါ။ `app/.install_env.sh` နဲ့ `app/run.sh` သည် Bash၊ `curl`, `python3` standard library ကိုသုံးတာကြောင့် `pip install`, Streamlit သို့မဟုတ် venv မလိုပါ။ `make data` လုပ်ရပါက repo က Python standard library ပဲသုံးပြီး ROS 2 upstream repository များကို download လုပ်ပါတယ်။
+`app/requirements.txt` ထဲ third-party Python package မရှိပါ။ Humble/Jazzy ကို host မှာ apt ဖြင့်တပ်ရန်မလိုပါ; build/check ကို သက်ဆိုင်ရာ Docker image ထဲမှာလုပ်ပါတယ်။ `app/.install_env.sh` က `make data` လိုပါက ROS reference repositories ကို clone လုပ်နိုင်လို့ disk နေရာ 5.5 GB ခန့်လိုနိုင်ပါတယ်။
 
-Laptop မှာ ROS 2 Humble/Jazzy ကို `apt` ဖြင့် သီးခြား install လုပ်စရာမလိုပါ။ `ros2-inkling` က build နဲ့ check ကို သက်ဆိုင်ရာ Docker image ထဲမှာလုပ်ပါတယ်။ Humble ကို Ubuntu 22.04/Jammy, Jazzy ကို Ubuntu 24.04/Noble image ဖြင့် run ပါမယ်။
+## $\color{red}{\text{တစ်ကြိမ်တည်း setup လုပ်ရန်}}$
 
-Docker သုံးခွင့်မရှိပါက `docker info` အရင်အောင်မြင်ရပါမယ်။ Ubuntu မှာ Docker ကို install လုပ်ပြီး user ကို `docker` group ထည့်ပြီးနောက် logout/login ပြန်လုပ်ရန်လိုနိုင်ပါတယ်။ `app/.install_env.sh` က machine-wide package သို့မဟုတ် Docker group ကို sudo နဲ့ အလိုအလျောက်မပြင်ပါ။
-
-Ubuntu မှာ အခြေခံ package များမရှိပါက-
-
-```bash
-sudo apt update
-sudo apt install -y build-essential git curl ca-certificates python3
-```
-
-Docker Engine ကို [Docker official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/) အတိုင်းသီးခြားတပ်ပါ။ VS Code နဲ့ `code` CLI ကို [VS Code official Linux install](https://code.visualstudio.com/docs/setup/linux) အတိုင်းတပ်ပါ။
-
-## $\color{red}{\text{တစ်ကြိမ်တည်း ပြင်ဆင်ရန်}}$
-
-Repo root ကနေ run ပါ။ `both` က Humble နဲ့ Jazzy image နှစ်ခုလုံးကို pull လုပ်ပါမယ်။ Disk အနည်းငယ်သုံးလိုပါက တစ်ခုကိုရွေးပါ။
+Repo root မှာ run ပါ။
 
 ```bash
 cd ~/Desktop/Git/ros2-inkling
 app/.install_env.sh both
-# သို့မဟုတ်: app/.install_env.sh humble
-# သို့မဟုတ်: app/.install_env.sh jazzy
+# သို့မဟုတ် app/.install_env.sh humble
+# သို့မဟုတ် app/.install_env.sh jazzy
 ```
 
-Script သည် လိုအပ်သော command များ၊ Python version၊ Docker access ကိုစစ်ပြီး OpenCode v2 CLI နဲ့ main Marketplace extension (`sst-dev.opencode`) ကို install လုပ်ပါတယ်။ ရှိနေပါက မထိန်းသိမ်းတော့သော Beta extension (`sst-dev.opencode-v2`) ကို ဖယ်ရှားပါတယ်။ Main extension ကို လက်ရှိ VS Code user ရဲ့ extension directory ထဲသိမ်းပြီး OpenCode အတွက် user-data profile သီးခြားသုံးပါတယ်။ ပြီးရင် ရွေးထားတဲ့ ROS image များ pull လုပ်ကာ `rag/corpus.jsonl` မရှိမှသာ `make data` ပြီး `make install` ကို local laptop ပေါ်မှာ run ပါတယ်။ `HOST` မပေးပါ။ ပထမ `make data` က ROS 2 reference sources အများအပြား (ခန့်မှန်း 5.5 GB) clone လုပ်နိုင်လို့ အချိန်နဲ့ disk လိုပါတယ်။
+Script က Python/Tkinter, Docker access, ROS images, reference index နဲ့ `ros2-inkling` install ကိုပြင်ဆင်ပါတယ်။ `python3-tk` မရှိလျှင် Ubuntu မှာ `sudo apt install python3-tk` ကို run ပါ။
 
-## $\color{red}{\text{Server ချိတ်ပြီး VS Code chat ဖွင့်ရန်}}$
+## $\color{red}{\text{VS Code Chat ထဲ Inkling ချိတ်ဆက်ခြင်း}}$
 
-`mr_robot` မှာ သင်ပေးထားတဲ့ `llama-server` ကို အရင်ဖွင့်ထားပါ။ Laptop မှာ မော်ဒယ်နဲ့ distro ရွေးပြီး run ပါ-
+ဒီအဆင့်ကို ပထမတစ်ကြိမ်သာလုပ်ပါ။ နောက်ပိုင်း Chat model picker မှ **Inkling 2 Mini** ကိုရွေးရုံပါပဲ။
+
+### $\color{cyan}{\text{အဆင့် 1: llama-server ကိုဖွင့်ရန်}}$
+
+`mr_robot` မှာ အောက်ပါအတိုင်း llama-server ကို run ပါ။ `--slot-save-path` က launcher ရဲ့ **Clear context** လုပ်ဆောင်ချက်အတွက်လိုပါတယ်။
 
 ```bash
-# Humble (repo root မှ run)
-./run.sh humble
+mkdir -p "$HOME/tools/inkling-llama/slots"
+cd "$HOME/tools/inkling-llama"
+export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
-# Jazzy
+./llama.cpp/llama-server \
+  --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
+  --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
+  --ctx-size 294912 \
+  --n-predict 8192 \
+  --ubatch-size 256 \
+  -ctk q8_0 -ctv q8_0 \
+  --parallel 1 \
+  --alias inkling-2-mini \
+  --host 0.0.0.0 \
+  --port 8081 \
+  --slot-save-path "$HOME/tools/inkling-llama/slots"
+```
+
+Laptop terminal မှ endpoint ကိုစစ်ပါ-
+
+```bash
+curl -fsS http://192.168.1.34:8081/v1/models
+```
+
+အဖြေထဲမှာ model ID `inkling-2-mini` ပါရပါမယ်။ မရရင် network နဲ့ server ကိုအရင်စစ်ပါ။
+
+### $\color{cyan}{\text{အဆင့် 2: Tkinter launcher မှ workspace ပြင်ဆင်ရန်}}$
+
+Repo root မှာ run ပါ-
+
+```bash
+./run.sh humble
+# Jazzy အတွက်
 ./run.sh jazzy
 ```
 
-`run.sh` က repo folder ကိုအရင်ဝင်ပြီး `ROS2GEN_API=http://192.168.1.34:8081/v1 app/run.sh humble` ကိုခေါ်ပေးပါတယ်။ Endpoint မတူလျှင် `ROS2GEN_API` ကို အစားထိုးသတ်မှတ်နိုင်ပါတယ်။
+Tkinter window ထဲက **Start Humble Workspace** သို့မဟုတ် **Start Jazzy Workspace** ကိုနှိပ်ပါ။ Launcher က server၊ Docker နဲ့ workspace ကိုစစ်/ပြင်ဆင်ပြီး folder path ကိုပြပါမယ်။ **Copy workspace path** ကိုနှိပ်ပြီး သင်အသုံးပြုနေတဲ့ VS Code window မှ **File → Open Folder** ရွေးကာ path ကို paste လုပ်ပါ။ Launcher က VS Code window ကို အလိုအလျောက်မဖွင့်ပါ။
 
-Script က `/v1/models` မှ model ID ကိုယူ၊ endpoint မရလျှင် သက်ဆိုင်ရာ error ပြပြီးရပ်၊ workspace မရှိသေးလျှင်ဖန်တီးကာ သီးခြား VS Code profile မှတဆင့်ဖွင့်ပါမယ်။ ဒါကြောင့် ဖွင့်ပြီးသား VS Code ကိုပိတ်စရာမလိုဘဲ API environment variables ကို extension ဆီရောက်စေပါတယ်။ Default workspace တွေက `~/ros2_agent_ws/inkling_humble` နဲ့ `~/ros2_agent_ws/inkling_jazzy`. Workspace name ပြောင်းရန် ဒုတိယ argument ပေးပါ-
-Script က `/v1/models` မှ model ID ကိုယူ၊ endpoint မရလျှင် သက်ဆိုင်ရာ error ပြပြီးရပ်၊ workspace မရှိသေးလျှင်ဖန်တီးကာ သီးခြား VS Code profile မှတဆင့်ဖွင့်ပါမယ်။ OpenCode က endpoint/model ကို private config မှဖတ်လို့ VS Code process ထဲ environment variable မရောက်ခြင်းအပေါ် မမှီခိုပါ။ Config သည် `~/.local/share/ros2-inkling-vscode/workspace-configs/` အောက်မှာ permission `600` နဲ့ရှိပြီး workspace ထဲက `opencode.json` က symlink အဖြစ်ညွှန်းပါတယ်။ `llama-server` ရဲ့ `/slots` endpoint ရနိုင်လျှင် `--parallel 1` အတွက် request လက်ရှိလုပ်နေမနေကို warning ပြပါမယ်။ Default workspace တွေက `~/ros2_agent_ws/inkling_humble` နဲ့ `~/ros2_agent_ws/inkling_jazzy`. Workspace name ပြောင်းရန် ဒုတိယ argument ပေးပါ-
+### $\color{cyan}{\text{အဆင့် 3: Custom Endpoint ထည့်ရန်}}$
 
-```bash
-./run.sh humble my_robot_humble
+Workspace ကို VS Code မှာဖွင့်ပြီး **Chat** view ရဲ့ **Add Models** → **Custom Endpoint** ကိုနှိပ်ပါ။ ပြီးရင်-
+
+- Group name: `Inkling`
+- API key: `local` — သင့် llama-server command မှာ `--api-key` မပါလို့ placeholder သုံးတာပါ။ Server မှာ key သတ်မှတ်ထားရင် အဲဒီ key ကိုထည့်ပါ။
+- API type: **Chat Completions**
+
+### $\color{cyan}{\text{အဆင့် 4: model config ထည့်ရန်}}$
+
+VS Code ဖွင့်ပေးတဲ့ `chatLanguageModels.json` ထဲ `Inkling` provider ကိုထည့်ပါ။ Provider မရှိသေးလျှင် အောက်က full JSON ကိုသုံးပါ။ File ထဲမှာ အခြား provider ရှိလျှင် အဲဒါတွေကိုမဖျက်ဘဲ `Inkling` object ကို အပေါ်ဆုံး array ထဲမှာ comma ခွဲထည့်ပါ။
+
+```json
+[
+  {
+    "name": "Inkling",
+    "vendor": "customendpoint",
+    "apiKey": "local",
+    "apiType": "chat-completions",
+    "models": [
+      {
+        "id": "inkling-2-mini",
+        "name": "Inkling 2 Mini",
+        "url": "http://192.168.1.34:8081/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 286720,
+        "maxOutputTokens": 8192
+      }
+    ]
+  }
+]
 ```
 
-Server မှာ `--api-key` သတ်မှတ်ထားမှသာ key ကို environment ကပေးပါ-
+`local` ကို actual API key သတ်မှတ်ထားပါက အဲဒီ key နဲ့အစားထိုးပါ။ ပြီးလျှင် file ကို save လုပ်ပါ။ Model မပေါ်သေးရင် VS Code ကို **Developer: Reload Window** လုပ်ပါ။
+
+### $\color{cyan}{\text{အဆင့် 5: Chat မှာရွေးပြီးစမ်းရန်}}$
+
+Chat ရဲ့ model picker မှ **Inkling 2 Mini** ကိုရွေးပြီး Chat အသစ်စပါ။ Agent mode မှာ model မပေါ်လျှင် `toolCalling` ကို `true` ထားပြီး BYOK models ကို Agent Host မှာခွင့်ပြုထားကြောင်း စစ်ပါ။ ဥပမာ `ဒီ ROS 2 workspace ရဲ့ distro ကို ros2.json ကနေဖတ်ပြီး ပြောပါ` လို့စမ်းနိုင်ပါတယ်။
+
+အဖြေမလာလျှင် model picker မှာ **Inkling 2 Mini** ရွေးထားသလား၊ `mr_robot` ရဲ့ server run နေသလား ပြန်စစ်ပါ။ အခြား Copilot model နဲ့ chat ဆက်ရနေခြင်းက llama.cpp ချိတ်ထားကြောင်း မသက်သေပြပါ။ ဒီ setup က သီးခြား terminal chat extension မသုံးပါ။
+
+## $\color{red}{\text{Launcher ထဲ token usage ကြည့်ရန်}}$
+
+Launcher ရဲ့ **Context tokens** card က `llama-server` ရဲ့ `/slots` endpoint ကို ၁.၂ စက္ကန့်ခြား poll လုပ်ပြီး လက်ရှိ active request ကို `10K / 200K` (သုံးပြီး / context limit) နဲ့ ကျန်တာ `190K` ပုံစံပြပါတယ်။ အောက်စာကြောင်းမှာ exact token အရေအတွက်ကိုပါပြပါတယ်။ Request ပြီးသွားလျှင် နောက်ဆုံးဖတ်မိထားတဲ့တန်ဖိုးကို ပြပါမယ်။
+
+ဒီကိန်းဂဏန်းတွေက server slot ထဲမှာ လက်ရှိတွက်ထားတဲ့ request context ကိုပြတာပါ။ VS Code ရဲ့ chat history တစ်ခုလုံးအတွက် အမြဲတမ်းတိုးနေတဲ့ token စုစုပေါင်း မဟုတ်ပါ။ Chat အသစ်/အဟောင်းအလိုက် VS Code က server ကိုပို့တဲ့ prompt အရွယ်အစား ပြောင်းနိုင်ပါတယ်။ `/slots` မရတာ၊ သို့မဟုတ် သုံးနေတဲ့ llama.cpp build က prompt token count မပေးတာရှိရင် card မှာ token count unavailable လို့ပြပါမယ်။
+
+**Clear context** က idle server slot ရဲ့ prompt/KV context ကိုရှင်းပြီး used tokens ကို `0` ပြန်ထားပါတယ်။ `--ctx-size 294912` context limit ကိုမပြောင်းပါ။ ဒီလုပ်ဆောင်ချက်အတွက် server ကို `--slot-save-path` နဲ့ဖွင့်ထားရပါမယ်။ `--n-predict 8192` က request တစ်ခုရဲ့ generated output ကို 8192 tokens မှာကန့်သတ်ပေးပြီး unlimited generation မဖြစ်အောင် ကာကွယ်ပါတယ်။
+
+Copilot ရဲ့ **Stop** က HTTP stream ကိုပိတ်လိုက်ရင် Chat Completions request ကို cancel လုပ်ဖို့ llama.cpp ကထောက်ပံ့ပါတယ်။ ဒါပေမယ့် `/slots/{id}` မှာ active request ကိုတိုက်ရိုက် cancel လုပ်တဲ့ action မရှိပါ။ **Stop** နှိပ်ပြီးနောက် Launcher မှာ slot က active အဖြစ်ဆက်ပြနေသေးရင် `mr_robot` ရဲ့ server terminal မှာ `Ctrl+C` နှိပ်ပြီး အထက်က command နဲ့ server ကိုပြန်ဖွင့်ပါ; process အသစ်စတဲ့အခါ context usage က `0` ကနေစပါမယ် ([llama.cpp server API](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [VS Code Language Model API](https://code.visualstudio.com/api/references/vscode-api)).
+
+VS Code ရဲ့ chat အဟောင်းကို ဆက်သုံးရင် နောက် request မှာ chat history ကိုပြန်ပို့နိုင်လို့ token ပြန်တက်ပါမယ်; သုညကနေ chat စဖို့ VS Code မှာ **New Chat** ကိုလည်းဖွင့်ပါ။
+
+ROS 2 အလုပ်တောင်းရာမှာ `ROS 2 Humble` သို့မဟုတ် `ROS 2 Jazzy` ကို အတိအကျရေးပါ။ Build/check ကို workspace ထဲက `./tools/ros2check` က laptop Docker ဖြင့်လုပ်ပါတယ်။
+
+## $\color{red}{\text{API endpoint ပြောင်းရန်}}$
+
+Server IP သို့မဟုတ် port မတူပါက-
+
+```bash
+ROS2GEN_API=http://192.168.1.34:8081/v1 ./run.sh humble
+```
+
+llama-server မှာ `--api-key` သတ်မှတ်ထားလျှင်-
 
 ```bash
 ROS2GEN_API=http://192.168.1.34:8081/v1 \
 ROS2GEN_API_KEY='your-server-key' \
-app/run.sh humble
+./run.sh humble
 ```
 
-OpenCode ကို Linux မှာ `Ctrl+Escape` နှိပ်ပါ၊ သို့မဟုတ် `Ctrl+Shift+P` → `Open opencode` ကိုရွေးပါ။ Main extension က integrated terminal ထဲ OpenCode TUI ကိုဖွင့်ပေးပါတယ်။ `OpenCode Beta` ရဲ့ Activity Bar view မှ “There is no data provider registered...” ပေါ်လျှင် Beta extension ကို uninstall လုပ်ပြီး VS Code ကို reload လုပ်ပါ။ ROS 2 အလုပ်ကို OpenCode prompt မှာတောင်းပါ။ Request ထဲမှာ `ROS 2 Humble` သို့မဟုတ် `ROS 2 Jazzy` ကိုအတိအကျရေးပါ။ Build/check အတွက် `./tools/ros2check` က laptop ပေါ်ရှိ Docker ကိုသုံးပါမယ်။ Gazebo Harmonic simulation ကိုပါစမ်းမယ်ဆို request မှာ Gazebo Harmonic ကိုပါ ဖော်ပြပါ၊ သက်ဆိုင်ရာ package ပါမပါ build log နဲ့စစ်ပါ။
-
-## $\color{red}{\text{Theme နဲ့ model config}}$
-
-Workspace template က `Default Dark Modern` အခြေခံ slate နောက်ခံ၊ muted teal/sage accent နဲ့ lavender keyword color သုံးပါတယ်။ Theme က workspace setting ဖြစ်လို့ ဒီ ROS workspace တွေမှာပဲသက်ရောက်ပါတယ်။ `.vscode/extensions.json` က OpenCode extension ကို recommend လုပ်ပါတယ်။ `opencode.json` မှာ llama.cpp အတွက် `max_tokens: 8192` နဲ့ 294912 context profile ပါပါတယ်။
-
-`app/requirements.txt` ကို dependency inventory အဖြစ်ထားပြီး third-party package မထည့်ထားပါ။ Setup အတွက် app-specific Python library မလိုပါ။
-
 References:
+- `README.md`
 - `app/.install_env.sh`
+- `app/launcher.py`
+- `app/prepare_workspace.sh`
 - `app/run.sh`
-- `app/requirements.txt`
-- `scripts/build_data.sh`
-- `scripts/install.sh`
-- `agent/ros2-specialist/template/opencode.json`
+- `run.sh`
 - `agent/ros2-specialist/template/.vscode/settings.json`
-- `agent/ros2-specialist/template/.vscode/extensions.json`
-- [OpenCode CLI install](https://opencode.ai/docs/)
-- [OpenCode VS Code extension](https://marketplace.visualstudio.com/items?itemName=sst-dev.opencode)
-- [ROS 2 Humble Ubuntu install requirements](https://docs.ros.org/en/humble/Installation/Alternatives/Ubuntu-Development-Setup.html)
-- [ROS 2 Jazzy Ubuntu install requirements](https://docs.ros.org/en/jazzy/Installation/Alternatives/Ubuntu-Development-Setup.html)

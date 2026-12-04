@@ -1,2 +1,2 @@
-# No third-party Python packages are required by app/.install_env.sh or app/run.sh.
-# Repo data/build scripts use the Python standard library.
+# No third-party Python packages are required by the Tkinter launcher or workspace setup.
+# On minimal Ubuntu installations, install Tkinter with: sudo apt install python3-tk

@@ -1,0 +1,3 @@
+[submodule "inkling_2_mini_setup"]
+	path = inkling_2_mini_setup
+	url = git@github.com:Open-Source-Robotics-For-Myanmar/inkling_2_mini_setup.git
